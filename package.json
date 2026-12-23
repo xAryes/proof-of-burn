@@ -9,9 +9,9 @@
     "node": ">=20.9"
   },
   "scripts": {
-    "dev": "next dev -p 3950",
+    "dev": "next dev -H 127.0.0.1 -p 3950",
     "build": "next build",
-    "start": "next start -p 3950",
+    "start": "next start -H 127.0.0.1 -p 3950",
     "wrapped": "node scripts/wrapped.mjs",
     "ai": "node bin/ai-year.mjs",
     "film": "node render/film.mjs",

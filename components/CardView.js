@@ -70,7 +70,7 @@ export default function CardView({ card: base, share = true, max = 900 }) {
       {share && (
         <button className={`aichip ${ai ? 'on' : ''}`} onClick={() => setSheet(true)}>
           <ClaudeMark size={16} /><CodexMark size={16} />
-          {ai ? <>Claude Code {ai.c.h} h · Codex {ai.x.h} h<span>Edit</span></> : <>Add your Claude Code and Codex year</>}
+          {ai ? <>{[ai.c.s && `Claude Code ${ai.c.h} h`, ai.x.s && `Codex ${ai.x.h} h`].filter(Boolean).join(' · ')}<span>Edit</span></> : <>Add your Claude Code and Codex year</>}
         </button>
       )}
       {sheet && <ConnectSheet year={base.year} login={base.login} ai={ai} onAi={onAi} onClose={() => setSheet(false)} />}

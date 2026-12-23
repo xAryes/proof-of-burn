@@ -2,7 +2,8 @@
 // npm run ai: your year with Claude Code and Codex, read from the logs on this computer.
 // Only totals leave your machine (they go in the link to your card). No prompts, no code, no file names.
 //
-//   node bin/ai-year.mjs <github-username> [--year 2026] [--site https://...] [--no-open]
+//   node bin/ai-year.mjs <github-username> [--year 2026] [--site https://...] [--no-open] [--json]
+//   --json is what the button on the card page uses: progress, then the totals, one JSON per line. It opens nothing.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +21,8 @@ let login = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].st
 if (!login) { try { login = execFileSync('gh', ['api', 'user', '--jq', '.login'], { encoding: 'utf8' }).trim(); } catch {} }
 if (!login) { console.error('Usage: node bin/ai-year.mjs <github-username>'); process.exit(1); }
 
-const HOME = os.homedir();
+const HOME = os.homedir(), JSON_OUT = args.includes('--json');
+const CLAUDE = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(HOME, '.claude'), 'projects'), CODEX = path.join(process.env.CODEX_HOME || path.join(HOME, '.codex'), 'sessions');
 const GAP = 30 * 60 * 1000; // a pause longer than 30 min ends a stretch of work
 const yearStart = Date.UTC(YEAR, 0, 1), yearEnd = Date.UTC(YEAR + 1, 0, 1);
 const dayIndex = (t) => Math.floor((t - yearStart) / 864e5);
@@ -35,16 +37,23 @@ function walk(dir, out = []) {
   return out;
 }
 
+const claudeFiles = walk(CLAUDE), codexFiles = walk(CODEX);
+let all = 0, told = 0;
+if (JSON_OUT) for (const f of [...claudeFiles, ...codexFiles]) { try { const st = fs.statSync(f); if (st.isFile() && st.mtimeMs >= yearStart) all += st.size; } catch {} }
+
 let read = 0;
 async function lines(file, fn) {
   // files can vanish or be links to nowhere; skip those
   let st;
   try { st = fs.statSync(file); } catch { return; }
   if (!st.isFile() || st.mtimeMs < yearStart) return; // last written before the year: nothing to count
-  read += st.size;
-  if (process.stderr.isTTY) process.stderr.write(`\rReading your logs… ${(read / 1e9).toFixed(1)} GB (years of heavy use take several minutes)`);
+  const step = (n) => {
+    read += n;
+    if (JSON_OUT && Date.now() - told > 150) { told = Date.now(); console.log(JSON.stringify({ p: Math.min(0.99, read / (all || 1)) })); }
+  };
+  if (!JSON_OUT && process.stderr.isTTY) process.stderr.write(`\rReading your logs… ${(read / 1e9).toFixed(1)} GB (years of heavy use take several minutes)`);
   const input = fs.createReadStream(file);
-  input.on('error', () => {});
+  input.on('error', () => {}); input.on('data', (c) => step(c.length));
   try {
     const rl = readline.createInterface({ input, crlfDelay: Infinity });
     for await (const l of rl) { if (!l) continue; try { fn(JSON.parse(l)); } catch {} }
@@ -74,7 +83,7 @@ const claude = newTool(), codex = newTool();
 
 // ---- Claude Code: ~/.claude/projects/**/<session>.jsonl
 const seen = new Set();
-for (const f of walk(path.join(HOME, '.claude', 'projects'))) {
+for (const f of claudeFiles) {
   const times = [];
   await lines(f, (d) => {
     const t = Date.parse(d.timestamp);
@@ -100,7 +109,7 @@ for (const f of walk(path.join(HOME, '.claude', 'projects'))) {
 }
 
 // ---- Codex: ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl
-for (const f of walk(path.join(HOME, '.codex', 'sessions'))) {
+for (const f of codexFiles) {
   const times = [];
   let tokens = 0, inYear = false, model = null, use = null, said = 0;
   await lines(f, (d) => {
@@ -127,7 +136,7 @@ for (const f of walk(path.join(HOME, '.codex', 'sessions'))) {
   spans(times, codex);
 }
 
-if (process.stderr.isTTY) process.stderr.write('\n');
+if (!JSON_OUT && process.stderr.isTTY) process.stderr.write('\n');
 const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
 const byHour = claude.byHour.map((n, i) => n + codex.byHour[i]);
 const days = new Set([...claude.days, ...codex.days]);
@@ -138,6 +147,7 @@ const pack = (x) => ({ h: Math.round(wallHours(x.spans)), s: x.sessions.size, m:
 const mxh = Math.max(1, ...byHour);
 const data = { v: 1, y: YEAR, c: pack(claude), x: pack(codex), hr: byHour.indexOf(Math.max(...byHour)), bh: byHour.map((n) => Math.round((9 * n) / mxh)).join(''), ad: Buffer.from(bits).toString('base64url') };
 const enc = Buffer.from(JSON.stringify(data)).toString('base64url');
+if (JSON_OUT) { console.log(JSON.stringify({ ai: enc })); process.exit(0); }
 const url = `${SITE}/${login}?ai=${enc}`;
 
 const fmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n.toLocaleString('en-US');

@@ -166,6 +166,21 @@ export async function connectTool(want, year, onProgress) {
     usd: price(r.bill, r.t), u: r.u, l: Math.round(r.l * 10), k: r.k, ms: topModels(r.models), pk: Math.max(...r.day), dt: r.t ? packDays(r.day) : '' };
 }
 
+// On your own computer, no folder to pick: the app reads both tools itself (app/local/ai). Returns the AI year, ready for the card
+export async function readHere(year, onProgress, signal) {
+  const res = await fetch(`/local/ai?year=${year}`, { method: 'POST', signal });
+  if (!res.ok || !res.body) throw new Error('Could not read your logs.');
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(); let buf = '', ai = null;
+  for (;;) {
+    const { value, done } = await reader.read(); if (done) break;
+    buf += value; const lines = buf.split('\n'); buf = lines.pop();
+    for (const l of lines) { const m = JSON.parse(l); if (m.err) throw new Error(m.err); if (m.ai) ai = m.ai; else onProgress(m.p); }
+  }
+  if (!ai) throw new Error('Could not read your logs.');
+  if (!ai.c.t && !ai.x.t && !ai.c.s && !ai.x.s) throw new Error(`No Claude Code or Codex logs from ${year} on this computer.`);
+  return ai;
+}
+
 const EMPTY = { h: 0, s: 0, m: 0, t: 0, d: 0, mod: null, ...EXTRA };
 
 // Merge a freshly read tool into the card's AI totals, and encode them for the link.

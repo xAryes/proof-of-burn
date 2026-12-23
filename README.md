@@ -46,15 +46,17 @@ You also get the card itself. Tilt it with your cursor, flip it, save both sides
 
 ## Add your AI year
 
-On your card page, click "Add your Claude Code and Codex year" and choose the folder it asks for: `.claude` for Claude Code, `.codex` for Codex. Both are in your home folder and hidden by default. On a Mac, press `⌘⇧G` in the folder window and paste the path, which the button has already copied.
+On your card page, click **Add your Claude Code and Codex year**. The app finds the logs of both on its own. A heavy year can take a few minutes.
 
-Or skip the folders and use the command:
+Prefer the terminal? This does the same and opens your card:
 
 ```bash
 npm run ai -- <username>
 ```
 
-Both read the logs on your own computer and keep only totals: hours, sessions, longest session, replies, tools used, tokens per day, models, active days and hours of the day. No prompts, code or file names. The longest session is the time one session was active, even over several days, with pauses over 30 minutes left out. The totals are stored in your card's link, so anyone you give the link to can read them. Tokens include cached ones, which are most of the count.
+You can also choose the folders yourself, `.claude` and `.codex` in your home folder. They are hidden: on a Mac, press `⌘⇧G` in the folder window and paste the path, which the button has already copied.
+
+All three read the logs on your own computer and keep only totals: hours, sessions, longest session, replies, tools used, tokens per day, models, active days and hours of the day. No prompts, code or file names. The longest session is the time one session was active, even over several days, with pauses over 30 minutes left out. The totals are stored in your card's link, so anyone you give the link to can read them. Tokens include cached ones, which are most of the count.
 
 The cost is an estimate, not your bill: each request at the standard API price of its model on 23 December 2026 (`lib/prices.mjs`). On a subscription you paid something else. If too many tokens come from a model without a known price, no cost is shown.
 
