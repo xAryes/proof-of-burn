@@ -229,26 +229,22 @@ export async function makeWrapped(card, kind = 'code', BEAT = 60 / 87.4) {
       const { c, x } = ai, all = c.t + x.t, model = prettyModel(c.t >= x.t ? c.mod : x.mod);
       const two = [['Claude Code', c.t, '#d97757'], ['Codex', x.t, '#10a37f']].filter((v) => v[1]).sort((a, b) => b[1] - a[1]);
       const list = [
-        open(ORANGE, BLACK, 'The tokens', 'I burned', true),
-        { beats: 7, bg: BLACK, ink: WHITE, draw(t) { // the whole number, dark, then the fire climbs through the glass, rib by rib
-          const parts = say(all).split('\u2004'), rowsOf = parts.length < 3 ? [parts] : [parts.slice(0, -2), parts.slice(-2)], lines = rowsOf.map((l) => l.join('\u2004')), size = Math.min(...lines.map((l) => fit(l, 330))), base = 790;
-          const words = (color) => { lines.forEach((l, i) => { const y = base - (lines.length - 1 - i) * size * 0.9, k = out((t - 0.1 - i * 0.1) / 0.7); g.save(); g.beginPath(); g.rect(0, y - size * 0.8, W, size * 0.86); g.clip(); text(g, l, M - size * 0.04, y + (1 - k) * size, { size, weight: 600, color, track: -0.045 * size }); g.restore(); }); };
-          words('#2b2b31');
-          const ribs = 27, w = W / ribs, q = clamp((t - 0.45) / 1.9), top = Array.from({ length: ribs }, (_, i) => { const lag = 0.5 + 0.5 * Math.sin(i * 1.7) * Math.sin(i * 0.61 + 1); return H - (H + 60) * inOut((q * 1.35 - lag * 0.35)) - (q > 0 && q < 1 ? 14 * Math.sin(t * 9 + i * 2.3) : 0); });
-          g.save(); g.beginPath(); top.forEach((y, i) => g.rect(i * w, y, w + 0.6, H - y + 1)); g.clip();
-          glass.draw(9 + t * 1.6, 0, 0.6); g.save(); g.filter = 'contrast(1.35) brightness(1.7)'; g.drawImage(glass.canvas, 0, 0); g.restore();
+        { beats: 7, bg: BLACK, ink: WHITE, draw(t) { // one sentence with the whole number on one line, there from the first frame. The fire comes up behind it
+          const n = say(all), size = fit(n, 260), y = 760, q = smooth((t + 0.35) / 2.2);
+          glass.draw(9 + t * 1.2, 0, 0.6); g.save(); g.filter = 'contrast(1.35) brightness(1.05)'; g.drawImage(glass.canvas, 0, 0); g.restore();
           g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = ORANGE; g.fillRect(0, 0, W, H); g.restore();
-          if (q < 1) { g.save(); g.globalCompositeOperation = 'lighter'; top.forEach((y, i) => { const f = g.createLinearGradient(0, y, 0, y + 300); f.addColorStop(0, '#ffb35c'); f.addColorStop(0.12, '#ff5a1fb0'); f.addColorStop(1, '#ff5a1f00'); g.fillStyle = f; g.fillRect(i * w, y, w + 0.6, 300); }); g.restore(); }
-          words(WHITE); g.restore();
-          small('tokens burned', base + 86, t - 0.35, WHITE);
-          facts([[near(Math.round(all / Math.max(1, ai.days.length))), 'a day'], [say(both.s), 'sessions'], both.u > 0 ? [say(both.u), 'tools used'] : [say(both.m), 'replies']], t - 2.2, WHITE);
+          const edge = lerp(H * 0.8, -700, q), dark = g.createLinearGradient(0, edge, 0, edge + 700); dark.addColorStop(0, BLACK); dark.addColorStop(1, '#08080a00'); g.fillStyle = dark; g.fillRect(0, 0, W, H);
+          text(g, 'I burned', M - 3, y - size * 0.72 - 44, { size: 76, weight: 600, color: WHITE, track: -3 });
+          text(g, n, M - size * 0.04, y, { size, weight: 600, color: WHITE, track: -0.045 * size });
+          text(g, 'tokens this year', M - 3, y + 100, { size: 76, weight: 600, color: WHITE, track: -3 });
+          facts([[near(Math.round(all / Math.max(1, ai.days.length))), 'a day'], [say(both.s), 'sessions'], gh.all ? [say(gh.all), 'commits'] : [say(both.m), 'replies']], t - 1.6, WHITE);
         } },
         both.usd >= 10 && { beats: 5, bg: GREEN, ink: BLACK, draw(t) { // the same tokens at API prices, in bills
-          const note = [1, 10, 100, 1000, 10000].find((n) => both.usd / n <= 400) || 1e5, n = Math.max(1, Math.round(both.usd / note)); let c = 4; while (Math.ceil(n / c) * ((W - 2 * M) / c) * 0.5 > 500) c++;
+          const note = [1, 10, 100, 1000, 10000].find((n) => both.usd / n <= 40) || 1e5, n = Math.max(1, Math.round(both.usd / note)); let c = 4; while (Math.ceil(n / c) * ((W - 2 * M) / c) * 0.5 > 500) c++;
           const p = (W - 2 * M) / c, bw = p * 0.86, bh = p * 0.4;
           roll(`$${say(both.usd)}`, 440, 300, t - 0.1, BLACK); small('what it would cost at API prices', 526, t - 0.35, BLACK);
           for (let i = 0; i < n; i++) { const k = out((t - 0.5 - (i / n) * 1.5) / 0.4); if (k <= 0) continue; const x = M + (i % c) * p, y = 600 + Math.floor(i / c) * p * 0.5 - (1 - k) * 160; g.save(); g.globalAlpha = Math.min(1, k * 1.5); g.fillStyle = BLACK; rr(g, x, y, bw, bh, Math.min(10, bh * 0.16)); g.fill(); g.fillStyle = GREEN; g.beginPath(); g.arc(x + bw / 2, y + bh / 2, bh * 0.26, 0, 7); g.fill(); g.restore(); }
-          facts([[`$${say(note)}`, 'per bill'], [`$${say(Math.max(1, Math.round(both.usd / Math.max(1, ai.days.length))))}`, 'a day'], [`$${say(Math.max(1, Math.round(both.usd / Math.max(1, both.s))))}`, 'a session']], t - 1.6, BLACK);
+          facts([[`$${say(Math.max(1, Math.round(both.usd / Math.max(1, ai.days.length))))}`, 'a day'], [`$${say(Math.max(1, Math.round(both.usd / Math.max(1, both.s))))}`, 'a session']], t - 1.6, BLACK);
         } },
         { beats: 4, bg: PAPER, ink: BLACK, draw(t) { // two circles, their areas are the tokens
           const [a, b] = two; line(a[0], M - 5, 310, fit(a[0], 140), t - 0.1, BLACK); small(b ? `did ${Math.round((100 * a[1]) / all)}% of it` : 'did all of it', 392, t - 0.35, BLACK);
@@ -268,18 +264,6 @@ export async function makeWrapped(card, kind = 'code', BEAT = 60 / 87.4) {
         if (used.length > 1) return rows(used.map(([m, n]) => [m, n, n / sum < 0.01 ? '<1%' : `${Math.round((100 * n) / sum)}%`]), 520, t - 0.3, WHITE, ORANGE);
         const size = 200, word = `${fav}   `; g.font = `600 ${size}px ${FONTS.sans}`; const w = g.measureText(word).width - 0.03 * size * word.length; // alone: its name, in rows that pass each other
         for (let i = 0; i < 4; i++) { const k = out((t - 0.1 - i * 0.08) / 0.8), x0 = -w + ((((((i % 2 ? 1 : -1) * t * 90 + i * 260) % w) + w) % w)); if (k > 0) for (let x1 = x0; x1 < W; x1 += w) text(g, word, x1, 690 + i * 185, { size, weight: 600, color: i === 1 ? ORANGE : fade(WHITE, 0.13 * k), track: -0.03 * size }); }
-      } });
-      // everything on one slip of paper, coming out of the printer
-      const slip = [['Commits', gh.all && say(gh.all)], ['Pull requests', gh.prs && say(gh.prs)], ['Sessions', say(both.s)], ['Hours', say(c.h + x.h)], ['Longest session', both.l > 0 && hour(both.l)], ['Replies', say(both.m)], ['Tools used', both.u > 0 && say(both.u)], ['Claude Code', c.t > 0 && say(c.t)], ['Codex', x.t > 0 && say(x.t)], ['Written by agents', both.k[1] > 0 && say(both.k[1])], ['Read from the cache', both.k[2] > 0 && say(both.k[2])], ['At API prices', both.usd >= 10 && `$${say(both.usd)}`]].filter((l) => l[1]);
-      list.push({ beats: 5, bg: ORANGE, ink: BLACK, draw(t) {
-        const w = 780, pad = 54, step = Math.min(59, 650 / slip.length), h = 190 + slip.length * step + 272, x0 = (W - w) / 2, n = slip.length + 3, q = clamp((t - 0.15) / 2) * n, f = Math.floor(q), y1 = 150 + h * Math.min(1, (f + out((q - f) * 1.6)) / n), y0 = y1 - h;
-        g.save(); g.beginPath(); g.rect(0, 150, W, H); g.clip(); g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 60; g.shadowOffsetY = 24; g.fillStyle = WHITE;
-        g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + w, y0); for (let i = 26; i >= 0; i--) g.lineTo(x0 + (w * i) / 26, y1 - (i % 2 ? 16 : 0)); g.closePath(); g.fill(); g.shadowColor = 'transparent';
-        text(g, NAME, x0 + pad, y0 + 92, { size: 58, weight: 600, color: BLACK, track: -2.4 }); text(g, `@${card.login}`, x0 + pad, y0 + 138, { size: 32, weight: 500, color: fade(BLACK, 0.6) });
-        slip.forEach(([a, v], i) => { const y = y0 + 212 + i * step; text(g, a, x0 + pad, y, { size: 36, weight: 500, color: BLACK }); text(g, v, x0 + w - pad, y, { size: 36, weight: 600, color: BLACK, align: 'right', track: -0.5 }); });
-        const y = y0 + 212 + slip.length * step; g.fillStyle = BLACK; g.fillRect(x0 + pad, y - 30, w - 2 * pad, 3); text(g, 'Tokens burned', x0 + pad, y + 22, { size: 36, weight: 600, color: BLACK }); const s = fit(say(all), 104, w - 2 * pad); text(g, say(all), x0 + pad - 4, y + 34 + s * 0.8, { size: s, weight: 600, color: ORANGE, track: -0.045 * s });
-        const bars = card.days.slice(0, 364), bw = (w - 2 * pad) / 91; for (let i = 0; i < 91; i++) { const v = bars[i * 4] + bars[i * 4 + 1] + bars[i * 4 + 2] + bars[i * 4 + 3]; g.fillStyle = BLACK; if (v) g.fillRect(x0 + pad + i * bw, y + 146, Math.max(1.5, bw * Math.min(0.9, 0.2 + Math.sqrt(v / (card.best * 1.5)))), 50); }
-        g.restore(); g.fillStyle = BLACK; rr(g, x0 - 34, 138, w + 68, 18, 9); g.fill();
       } });
       return [...list, show(ORANGE, BLACK, true), finish];
     },

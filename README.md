@@ -34,7 +34,7 @@ Four kinds, about 20 seconds each, made in your browser. Save the video, or save
 
 | Hours | Tokens |
 |---|---|
-| <img src="media/wrapped-hours.webp" width="400" alt="Violet: hours with your agents, sessions, time of day, days with them"> | <img src="media/wrapped-tokens.webp" width="400" alt="Orange: every token you burned, what it would cost at API prices, sessions, tools used, Claude Code and Codex, models, and everything on one receipt"> |
+| <img src="media/wrapped-hours.webp" width="400" alt="Violet: hours with your agents, sessions, time of day, days with them"> | <img src="media/wrapped-tokens.webp" width="400" alt="Orange: every token you burned, what it would cost at API prices, sessions, tools used, Claude Code and Codex and models"> |
 
 Code and Whole year only need your username. Hours and Tokens use your [AI year](#add-your-ai-year).
 
