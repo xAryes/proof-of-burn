@@ -2,7 +2,7 @@
   "name": "proof-of-burn",
   "private": true,
   "version": "0.1.0",
-  "description": "Your year of work on a holographic card: GitHub on the front, Claude Code and Codex on the back",
+  "description": "Your year of hard work on one card, and videos of it to post. From your GitHub, Claude Code and Codex.",
   "license": "SEE LICENSE IN LICENSE",
   "author": "xAryes (https://github.com/xAryes)",
   "engines": {
@@ -16,9 +16,7 @@
     "ai": "node bin/ai-year.mjs",
     "film": "node render/film.mjs",
     "test": "node --test test/*.test.mjs",
-    "stills": "node scripts/stills.mjs",
-    "posters": "node scripts/posters.mjs",
-    "films": "node scripts/films.mjs"
+    "stills": "node scripts/stills.mjs"
   },
   "dependencies": {
     "mp4-muxer": "^5.2.2",

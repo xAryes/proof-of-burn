@@ -6,7 +6,7 @@ const [url, out, scale = '3', crew] = process.argv.slice(2);
 const pin = process.env.CARD ? JSON.parse(process.env.CARD) : {};
 const WORDS = JSON.parse(fs.readFileSync(new URL('./words.json', import.meta.url), 'utf8'));
 const long = (n) => (n >= 1e9 ? `${Math.round(n / 1e9)} billion` : n >= 1e6 ? `${Math.round(n / 1e6)} million` : n.toLocaleString('en-US'));
-if (crew) pin.line = `Make yours: github.com/${new URL(url).pathname.slice(1)}`;
+pin.line = 'Make yours: github.com/xAryes/proof-of-burn'; // the last line of every film, so whoever sees one can find this
 const b = await launch();
 try {
   const p = await b.newPage();

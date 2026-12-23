@@ -1,9 +1,8 @@
-# Four more films in the same room as crew.py: wall, deal, close and solo. Same start, same end, a different middle.
+# Three more films in the same room as crew.py: wall, deal and close. Same start, same end, a different middle.
 # All: light and colour behind the glass, words on 1, everything comes through on 3, sinks back after 10, the name on 13.
 #   wall   everybody at once, in rows that slide on the beat; they turn over on 7 and fly past the camera on 9
 #   deal   one card thrown on the pile every half beat, then yours
 #   close  the back of your card, from very near: a cut on 4, 5, 6 and 6.5
-#   solo   your card alone, a new angle and a new number every two beats
 import math
 from mathutils import Euler, Vector
 from motion import BEAT, SEC, NAME, spring, track, ramp
@@ -94,16 +93,4 @@ def close(s):
     return shared(s, 'close', [card], ramp(s, (0, 12), (B(3), 11.4), (B(4), 10.6), (B(7), 10.7), (B(7.6), 11.4), (SEC, 11.8)), **more)
 close.cuts = [B(c[0]) for c in CUTS]
 
-# ---------- alone
-def solo(s):
-    i3, i5, i7, i9 = (near(s, b, .36) for b in (3, 5, 7, 9))
-    z = track(s, -3.4, (0, -2.5, .22, 1), (i3, 1.45, .8, .74), (i5, 1.75, .7, .7), (i7, 1.5, .7, .7), (i9, 1.8, .7, .7), *sink(s))
-    yaw = track(s, -36, (i3, 22, .62, .6), (i5, -27, .62, .64), (i7, 204, .62, .72), (i9, 157, .62, .66), (OUT, 172, .4, 1)) + 3 * wave(s, .27, .4)
-    pitch = track(s, 14, (i3, -10, .55, .6), (i5, 9, .55, .6), (i7, -8, .55, .6), (i9, 9, .55, .6), (OUT, -4, .4, 1)) + 1.2 * wave(s, .2, 1)
-    roll = track(s, -14, (i3, 5, .55, .6), (i5, -6, .55, .6), (i7, 5, .55, .6), (i9, -5, .55, .6), (OUT, 5, .4, 1))
-    x = track(s, 0, (i3, -.05, .6, .7), (i5, .06, .6, .7), (i7, -.05, .6, .7), (i9, .05, .6, .7), (OUT, 0, .4, 1))
-    c = shared(s, 'solo', [(Vector((x, track(s, -.6, (i3, LOW - .04, .7, .7)), z)), quat(pitch, yaw, roll), .92)], ramp(s, (0, 12.1), (B(3), 11.6), (B(10), 11.2), (SEC, 11.8)))
-    swing = track(s, 0, (i3, -1.3, .4, .9), (i5, 1.3, .4, .9), (i7, -1.3, .4, .9), (i9, 1.3, .4, .9), (OUT, 0, .4, 1)); c['cam'] = (swing, .1 * wave(s, .2), c['cam'][2]); c['aim'] = (0, 0, .6)
-    return c
-
-FILMS = dict(wall=(wall, WALL_SKIN), deal=(deal, list(range(14))), close=(close, [0]), solo=(solo, [0]))
+FILMS = dict(wall=(wall, WALL_SKIN), deal=(deal, list(range(14))), close=(close, [0]))

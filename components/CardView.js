@@ -4,10 +4,6 @@ import Fit from './Fit';
 import { NAME } from './name';
 import { makeStory } from './storyVideo';
 import { makeStills } from './stills';
-import { makePosters } from './posters';
-import { makeSeries } from './series';
-import { makeMore } from './more';
-import { makeFilms } from './films';
 import { makePeople } from './people';
 import { FONTS, ghMark, drawFront, drawBack, loadFonts, loadAvatar, text as text2d } from './drawCard';
 import ConnectSheet, { ClaudeMark, CodexMark } from './ConnectSheet';
@@ -79,7 +75,7 @@ export default function CardView({ card: base, share = true, max = 900 }) {
       m.font = `600 240px ${FONTS.sans}`; const c = document.createElement('canvas'); c.width = Math.ceil(m.measureText(t).width) + 100; c.height = 270;
       text2d(c.getContext('2d'), t, 40, 200, o); return c;
     },
-    stills: () => makeStills(card), posters: (o) => makePosters({ ...card, ...o }), series: (o) => makeSeries({ ...card, ...o }), more: (o) => makeMore({ ...card, ...o }), film: (name, o) => makeFilms({ ...card, ...o }, name),
+    stills: () => makeStills(card),
     card, story: (o) => makeStory(card, { host: location.host, ...o }),
   }; }, [card]);
 

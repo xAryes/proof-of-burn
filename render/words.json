@@ -9,33 +9,23 @@
     {"text": "whole year", "line": 2, "at": 6, "out": 7.12, "level": 1}
   ],
   "wall": [
-    {"text": "Everyone says", "line": 1, "at": 1.2, "out": 3, "level": 1},
-    {"text": "they worked hard", "line": 2, "at": 1.75, "out": 3, "level": 1},
+    {"text": "Everyone here", "line": 1, "at": 1.2, "out": 3, "level": 1},
+    {"text": "worked hard", "line": 2, "at": 1.75, "out": 3, "level": 1},
     {"text": "Show", "line": 1, "at": 9, "out": 10.55, "level": 1},
     {"text": "your proof", "line": 2, "at": 9.25, "out": 10.6, "level": 1}
   ],
   "deal": [
-    {"text": "Some people", "line": 1, "at": 1.2, "out": 8, "level": 1},
-    {"text": "post their CV", "line": 2, "at": 1.75, "out": 8, "level": 1},
-    {"text": "You can", "line": 1, "at": 8, "out": 10.55, "level": 1},
-    {"text": "post this", "line": 2, "at": 8.25, "out": 10.6, "level": 1}
+    {"text": "One day", "line": 1, "at": 1.2, "out": 8, "level": 1},
+    {"text": "at a time", "line": 2, "at": 1.75, "out": 8, "level": 1},
+    {"text": "That’s your", "line": 1, "at": 8, "out": 10.55, "level": 1},
+    {"text": "whole year", "line": 2, "at": 8.25, "out": 10.6, "level": 1}
   ],
   "close": [
-    {"text": "Your agents burned", "line": 1, "at": 1.2, "out": 3, "level": 1},
-    {"text": "a lot of tokens", "line": 2, "at": 1.75, "out": 3, "level": 1},
-    {"text": "You should get", "line": 1, "at": 7, "out": 9, "level": 1},
-    {"text": "a nice card for it", "line": 2, "at": 7.25, "out": 9, "level": 1},
-    {"text": "Show it", "line": 1, "at": 9, "out": 10.55, "level": 1},
-    {"text": "to your boss", "line": 2, "at": 9.25, "out": 10.6, "level": 1}
-  ],
-  "solo": [
-    {"text": "A year of work", "line": 1, "at": 1.2, "out": 3, "level": 1},
-    {"text": "on one card", "line": 2, "at": 1.75, "out": 3, "level": 1},
-    {"text": "The front", "line": 1, "at": 3, "out": 7, "level": 1},
-    {"text": "is your GitHub", "line": 2, "at": 3.25, "out": 7, "level": 1},
-    {"text": "The back", "line": 1, "at": 7, "out": 9, "level": 1},
-    {"text": "is your AI", "line": 2, "at": 7.25, "out": 9, "level": 1},
-    {"text": "Now you can", "line": 1, "at": 9, "out": 10.55, "level": 1},
-    {"text": "flex it", "line": 2, "at": 9.25, "out": 10.6, "level": 1}
+    {"text": "The hours", "line": 1, "at": 1.2, "out": 3, "level": 1},
+    {"text": "nobody saw", "line": 2, "at": 1.75, "out": 3, "level": 1},
+    {"text": "They’re all", "line": 1, "at": 7, "out": 9, "level": 1},
+    {"text": "on the card", "line": 2, "at": 7.25, "out": 9, "level": 1},
+    {"text": "You earned", "line": 1, "at": 9, "out": 10.55, "level": 1},
+    {"text": "this one", "line": 2, "at": 9.25, "out": 10.6, "level": 1}
   ]
 }

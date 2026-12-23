@@ -19,8 +19,8 @@ export default async function Home() {
       </header>
       <main className="home">
         <section className="pitch">
-          <h1>Your year on GitHub, on one card.</h1>
-          <p className="sub">Type your username. Get a holographic card and a story video of your year, with how much of it you built with Claude Code and Codex.</p>
+          <h1>You worked hard all year. Show it.</h1>
+          <p className="sub">Type your GitHub username. You get a card of your year and a video to post.</p>
           <UserForm />
           <div className="try">
             <span>Try</span>

@@ -7,7 +7,7 @@ const site = process.env.NEXT_PUBLIC_SITE_URL
 export const metadata = {
   metadataBase: new URL(site),
   title: `${NAME}: your GitHub year on a card`,
-  description: 'Type your GitHub username and get your year in code on a holographic card. Flip it, post it.',
+  description: 'Type your GitHub username and get a card of your year, and a video to post.',
   openGraph: { title: NAME, description: 'Your GitHub year on a holographic card.', type: 'website' },
   twitter: { card: 'summary_large_image' },
 };

@@ -1,6 +1,6 @@
 # The card, in real 3D: path traced in Blender, with ribbed glass that really refracts it.
 #   blender -b --factory-startup -P render/scene.py -- <faces dir> <out dir> [--frames 1,40 | --range 1:700] [--res 1080] [--spp 96] [--resume] [--film crew]
-# --film crew (crew.py), wall, deal, close or solo (shots.py): 4:5, with words. The faces folder then holds one folder per card: 00, 01...
+# --film crew (crew.py), wall, deal or close (shots.py): 4:5, with words. The faces folder then holds one folder per card: 00, 01...
 import bpy, bmesh, math, sys, os, warnings
 warnings.filterwarnings('ignore', category=DeprecationWarning)
 from mathutils import Matrix, Quaternion, Vector
