@@ -1,0 +1,12 @@
+node_modules
+.next
+.vercel
+.env*.local
+
+# films made with npm run film
+/film
+__pycache__
+/stills
+/posters
+*.zip
+.DS_Store

@@ -1,0 +1,32 @@
+{
+  "name": "proof-of-burn",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Your year of work on a holographic card: GitHub on the front, Claude Code and Codex on the back",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "xAryes (https://github.com/xAryes)",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "next dev -p 3950",
+    "build": "next build",
+    "start": "next start -p 3950",
+    "story": "node scripts/story.mjs",
+    "ai": "node bin/ai-year.mjs",
+    "film": "node render/film.mjs",
+    "test": "node --test test/*.test.mjs",
+    "stills": "node scripts/stills.mjs",
+    "posters": "node scripts/posters.mjs",
+    "films": "node scripts/films.mjs"
+  },
+  "dependencies": {
+    "mp4-muxer": "^5.2.2",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.0.0"
+  }
+}
