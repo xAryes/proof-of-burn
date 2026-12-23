@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { decodeAi, prettyModel, big } from '../lib/ai.js';
 import { mergeAi } from '../components/readAi.js';
 
+import { packDays, unpackDays } from '../lib/burn.mjs';
+
 const got = (tool, h) => ({ tool, h, s: 1, m: 2, t: 3e9, d: 1, mod: 'claude-opus-5-6', days: new Set([0, 200]), byHour: Array.from({ length: 24 }, (_, i) => (i === 13 ? 9 : 1)) });
 
 test('a card link survives the round trip', () => {
@@ -25,4 +27,10 @@ test('names and numbers read well', () => {
   assert.equal(prettyModel('claude-sonnet-4-20250514'), 'Sonnet 4');
   assert.equal(prettyModel('claude-haiku-4-5-20251001'), 'Haiku 4.5');
   assert.equal(big(55e9), '55.0B'); assert.equal(big(999), '999');
+});
+test('the tokens of each day survive the round trip', () => {
+  const day = Array.from({ length: 366 }, (_, i) => (i % 3 ? i * 1e6 : 0)), back = unpackDays(packDays(day), Math.max(...day));
+  assert.equal(back[0], 0); assert.equal(back[365], 365e6); assert.ok(Math.abs(back[200] - day[200]) < 5e6);
+  const d = decodeAi(mergeAi(null, { ...got('claude', 40), u: 12, l: 95, k: [1, 2, 3], ms: [['claude-opus-5-6', 9]], pk: 365e6, dt: packDays(day) }, 2026).raw, 2026);
+  assert.equal(d.c.u, 12); assert.equal(d.c.l, 95); assert.deepEqual(d.c.k, [1, 2, 3]); assert.equal(d.c.dt.length, 366); assert.deepEqual(d.c.ms, [['claude-opus-5-6', 9]]); assert.equal(d.x.dt, '');
 });

@@ -24,15 +24,15 @@ Open `http://localhost:3950/<your GitHub username>` and click **Make your Wrappe
 
 ## Pick your Wrapped
 
-Four kinds, 16 seconds each, made in your browser. Save the video, or save it as five pictures for a carousel.
+Four kinds, about 20 seconds each, made in your browser. Save the video, or save every scene as a picture for a carousel.
 
 | Code | Whole year |
 |---|---|
-| <img src="media/wrapped-code.webp" width="400" alt="Blue: contributions, streak, biggest day"> | <img src="media/wrapped-year.webp" width="400" alt="Lime: biggest month, best weekday, days you showed up"> |
+| <img src="media/wrapped-code.webp" width="400" alt="Blue: contributions week by week, commits and pull requests, streak, biggest day"> | <img src="media/wrapped-year.webp" width="400" alt="Lime: biggest month, best weekday, days you showed up"> |
 
 | Hours | Tokens |
 |---|---|
-| <img src="media/wrapped-hours.webp" width="400" alt="Violet: hours with your agents, time of day, days with them"> | <img src="media/wrapped-tokens.webp" width="400" alt="Orange: tokens burned, Claude Code and Codex, favourite model"> |
+| <img src="media/wrapped-hours.webp" width="400" alt="Violet: hours with your agents, sessions, time of day, days with them"> | <img src="media/wrapped-tokens.webp" width="400" alt="Orange: tokens day by day, tools used, Claude Code and Codex, models, and everything on one receipt"> |
 
 Code and Whole year only need your username. Hours and Tokens use your [AI year](#add-your-ai-year).
 
@@ -50,7 +50,9 @@ On your card page, click "Add your Claude Code and Codex year" and choose the fo
 npm run ai -- <username>
 ```
 
-Both read the logs on your own computer and keep only totals: hours, sessions, replies, tokens, favourite model, active days and hours of the day. No prompts, code or file names. The totals are stored in your card's link, so anyone you give the link to can read them. Tokens include cached ones, which are most of the count.
+Both read the logs on your own computer and keep only totals: hours, sessions, longest session, replies, tools used, tokens per day, models, active days and hours of the day. No prompts, code or file names. The longest session is the time one session was active, even over several days, with pauses over 30 minutes left out. The totals are stored in your card's link, so anyone you give the link to can read them. Tokens include cached ones, which are most of the count.
+
+Claude Code deletes old logs after a while, 30 days unless you changed `cleanupPeriodDays` in its settings. Only the logs still on your computer can be counted.
 
 ## Gallery
 
@@ -77,7 +79,7 @@ The other people on the cards are made up.
 - **A GitHub token** is optional. It makes the share of commits written with Claude show up reliably, because GitHub limits searches without one. It needs no permissions: `cp .env.example .env.local`, then put your token in `GITHUB_TOKEN`.
 - **The year** is the current one, and in January still the one that just ended. `CARD_YEAR=2025 npm start` picks another.
 - GitHub has no official feed for the calendar, so this reads the same page your profile shows. If GitHub changes it, the card needs an update.
-- The Claude share comes from GitHub search, whose counts move a little from one hour to the next.
+- Commits and pull requests come from GitHub search, whose counts move a little from one hour to the next. They are a separate count from the contributions on your profile.
 
 </details>
 
@@ -89,7 +91,7 @@ The other people on the cards are made up.
 | Path | What |
 |---|---|
 | `lib/github.js` | Reads the public contribution calendar and works out the stats |
-| `lib/ai.js` | Decodes the AI totals in the link, counts commits signed by Claude |
+| `lib/ai.js`, `burn.mjs` | The AI totals in the link, and your commits and pull requests |
 | `components/drawCard.js` | Draws both faces of the card, and a mask that says where the foil is |
 | `components/cardShader.js` | Turns the mask into moving light on the site |
 | `components/wrapped.js` | The four Wrapped films. Start here to add your own kind |

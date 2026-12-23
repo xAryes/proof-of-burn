@@ -9,6 +9,7 @@ import path from 'node:path';
 import os from 'node:os';
 import readline from 'node:readline';
 import { execFileSync } from 'node:child_process';
+import { longest, packDays, topModels } from '../lib/burn.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -50,9 +51,11 @@ async function lines(file, fn) {
 }
 
 // stretches of activity in one session (gaps over 30 min split them)
-function spans(times, out) {
+function spans(times, tool) {
+  const out = [];
   times.sort((a, b) => a - b);
   for (let i = 1; i < times.length; i++) if (times[i] - times[i - 1] <= GAP) out.push([times[i - 1], times[i]]);
+  tool.longest = Math.max(tool.longest, longest(out)); for (const s of out) tool.spans.push(s);
 }
 // wall-clock hours: parallel sessions only count once
 function wallHours(sp) {
@@ -65,7 +68,7 @@ function wallHours(sp) {
   return ms / 36e5;
 }
 
-function newTool() { return { sessions: new Set(), messages: 0, tokens: 0, models: {}, days: new Set(), spans: [], byHour: Array(24).fill(0) }; }
+function newTool() { return { sessions: new Set(), messages: 0, tokens: 0, models: {}, days: new Set(), spans: [], byHour: Array(24).fill(0), tools: 0, longest: 0, kinds: [0, 0, 0], day: Array(366).fill(0) }; }
 const claude = newTool(), codex = newTool();
 
 // ---- Claude Code: ~/.claude/projects/**/<session>.jsonl
@@ -78,24 +81,26 @@ for (const f of walk(path.join(HOME, '.claude', 'projects'))) {
     times.push(t);
     const m = d.message;
     if (d.type !== 'assistant' || !m || !m.usage) return;
+    if (Array.isArray(m.content)) for (const c of m.content) if (c.type === 'tool_use' && !seen.has(c.id)) { seen.add(c.id); claude.tools++; }
     const id = m.id || d.uuid;
     if (seen.has(id)) return; // one API message can appear on several lines
     seen.add(id);
     const u = m.usage;
     claude.messages++;
-    claude.tokens += (u.input_tokens || 0) + (u.output_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+    const k = [(u.input_tokens || 0) + (u.cache_creation_input_tokens || 0), u.output_tokens || 0, u.cache_read_input_tokens || 0], sum = k[0] + k[1] + k[2];
+    claude.tokens += sum; claude.day[dayIndex(t)] += sum; k.forEach((n, i) => { claude.kinds[i] += n; });
     if (m.model && !m.model.startsWith('<')) claude.models[m.model] = (claude.models[m.model] || 0) + 1;
     if (d.sessionId) claude.sessions.add(d.sessionId);
     claude.days.add(dayIndex(t));
     claude.byHour[new Date(t).getHours()]++;
   });
-  spans(times, claude.spans);
+  spans(times, claude);
 }
 
 // ---- Codex: ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl
 for (const f of walk(path.join(HOME, '.codex', 'sessions'))) {
   const times = [];
-  let tokens = 0, inYear = false, model = null;
+  let tokens = 0, inYear = false, model = null, use = null, said = 0;
   await lines(f, (d) => {
     const t = Date.parse(d.timestamp);
     if (!(t >= yearStart && t < yearEnd)) return;
@@ -103,15 +108,20 @@ for (const f of walk(path.join(HOME, '.codex', 'sessions'))) {
     times.push(t);
     const p = d.payload || {};
     if (d.type === 'turn_context' && p.model) model = p.model;
-    if (d.type === 'event_msg' && p.type === 'token_count' && p.info?.total_token_usage) tokens = Math.max(tokens, p.info.total_token_usage.total_tokens || 0);
-    if (d.type === 'response_item' && p.type === 'message' && p.role === 'assistant') { codex.messages++; codex.byHour[new Date(t).getHours()]++; }
+    if (d.type === 'event_msg' && p.type === 'token_count' && p.info?.total_token_usage) {
+      const now = p.info.total_token_usage.total_tokens || 0;
+      if (now > tokens) { codex.day[dayIndex(t)] += now - tokens; tokens = now; use = p.info.total_token_usage; }
+    }
+    if (d.type === 'response_item' && /_call$/.test(p.type)) codex.tools++;
+    if (d.type === 'response_item' && p.type === 'message' && p.role === 'assistant') { said++; codex.messages++; codex.byHour[new Date(t).getHours()]++; }
     codex.days.add(dayIndex(t));
   });
   if (!inYear) continue;
   codex.sessions.add(f);
   codex.tokens += tokens;
-  if (model) codex.models[model] = (codex.models[model] || 0) + 1;
-  spans(times, codex.spans);
+  if (use) { const c = use.cached_input_tokens || 0; [(use.input_tokens || 0) - c, use.output_tokens || 0, c].forEach((n, i) => { codex.kinds[i] += n; }); }
+  if (model) codex.models[model] = (codex.models[model] || 0) + said;
+  spans(times, codex);
 }
 
 if (process.stderr.isTTY) process.stderr.write('\n');
@@ -121,7 +131,7 @@ const days = new Set([...claude.days, ...codex.days]);
 const bits = new Uint8Array(47);
 for (const d of days) if (d >= 0 && d < 372) bits[d >> 3] |= 1 << (d & 7);
 
-const pack = (x) => ({ h: Math.round(wallHours(x.spans)), s: x.sessions.size, m: x.messages, t: x.tokens, d: x.days.size, mod: top(x.models) });
+const pack = (x) => ({ h: Math.round(wallHours(x.spans)), s: x.sessions.size, m: x.messages, t: x.tokens, d: x.days.size, mod: top(x.models), u: x.tools, l: Math.round(x.longest * 10), k: x.kinds, ms: topModels(x.models), pk: Math.max(...x.day), dt: x.tokens ? packDays(x.day) : '' });
 const mxh = Math.max(1, ...byHour);
 const data = { v: 1, y: YEAR, c: pack(claude), x: pack(codex), hr: byHour.indexOf(Math.max(...byHour)), bh: byHour.map((n) => Math.round((9 * n) / mxh)).join(''), ad: Buffer.from(bits).toString('base64url') };
 const enc = Buffer.from(JSON.stringify(data)).toString('base64url');

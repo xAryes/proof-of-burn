@@ -4,6 +4,7 @@ import { FONTS, LONG, MONTHS, big, ghMark, loadAvatar, loadFonts, prettyModel, r
 import { makeCardRenderer } from './cardRenderer';
 import { makeBackdrop } from './backdrop';
 import { NAME } from './name';
+import { unpackDays } from '../lib/burn.mjs';
 
 const W = 1080, H = 1350, M = 84, BEAT = 60 / 87.4;
 const BLACK = '#08080a', WHITE = '#ffffff', PAPER = '#f3f2ee', BLUE = '#1c3fdc', VIOLET = '#4a23d6', LILAC = '#cbbaff', ORANGE = '#ff5a1f', LIME = '#d4f23a';
@@ -65,6 +66,48 @@ export async function makeWrapped(card, kind = 'code') {
       if (round) { g.beginPath(); g.arc(x, yy, q / 2, 0, 7); g.fill(); } else { rr(g, x - q / 2, yy - q / 2, q, q, q * 0.2); g.fill(); }
     }
   };
+  // up to three facts side by side, on the bottom edge
+  const facts = (list, t, color, y = H - 128) => {
+    const l = list.filter(Boolean).slice(0, 3), w = (W - 2 * M) / 3;
+    l.forEach(([v, name], i) => {
+      const k = out((t - i * 0.12) / 0.6), x = M + i * w; if (k <= 0) return; g.fillStyle = fade(color, 0.25); g.fillRect(x, y - 66, (w - 28) * k, 2);
+      g.save(); g.globalAlpha = k; text(g, v, x - 2, y + 10 + (1 - k) * 30, { size: 62, weight: 600, color, track: -2.6 }); text(g, name, x, y + 60 + (1 - k) * 30, { size: 31, weight: 500, color: fade(color, 0.7) }); g.restore();
+    });
+  };
+  // the year goes by, week after week: what is past gets narrower, and the scale follows the biggest week so far. Then the biggest day gets its name.
+  // returns how much of the total has gone by, so a counter can run along
+  const PASS = 2.5;
+  const weeks = (day, base, h, t, ink, hot, label) => {
+    const col = []; day.forEach((n, i) => { const [c] = at(i); (col[c] ||= []).push([n, i]); });
+    const n = col.length, u = clamp(t / PASS), head = (n + 2.4) * (0.75 * u + 0.25 * u * u * (3 - 2 * u)), grown = col.map((_, c) => out(clamp((head - c) / 2.2))), sum = col.map((c) => c.reduce((a, [v]) => a + v, 0));
+    const mx = Math.max(Math.max(...sum) * 0.02, 1, ...sum.map((v, c) => v * grown[c])), p = (W - 2 * M) / Math.max(9, Math.min(n, head + 0.6)), wide = p * (p > 40 ? 0.86 : 0.74), top = day.indexOf(Math.max(...day)); let tag = null;
+    col.forEach((c, x) => {
+      const k = grown[x], px = M + x * p; if (px > W - M + 2) return; let y = base; g.fillStyle = fade(ink, 0.16 * (x <= head ? 1 : 0)); rr(g, px, base + 8, wide, 5, 2); g.fill();
+      c.forEach(([v, i], j) => {
+        const full = (v / mx) * h * k, q = full - Math.min(4, 1.5 + p * 0.04); y -= full; if (q <= 0.4) return;
+        g.fillStyle = i === top ? hot : fade(ink, j % 2 ? 0.66 : 0.94); rr(g, px, y, wide, q, Math.min(10, q / 2, wide / 4)); g.fill(); if (i === top) tag = [px + wide / 2, y + q / 2];
+      });
+    });
+    let last = -1; day.forEach((_, i) => { const d = new Date(Date.UTC(card.year, 0, 1 + i)), m = d.getUTCMonth(), c = at(i)[0]; if (m === last) return; last = m; const x = M + c * p; if (c < head && x < W - M - 10) text(g, p > 28 ? MONTHS[m] : MONTHS[m][0], x, base + 54, { size: 28, weight: 500, color: fade(hot === WHITE ? WHITE : ink, 0.65 * smooth((head - c) / 1.5)) }); });
+    const k = out((t - PASS) / 0.5);
+    if (tag && k > 0) {
+      const d = new Date(Date.UTC(card.year, 0, 1 + top)), words = `${label}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; g.font = `600 34px ${FONTS.sans}`; const w = g.measureText(words).width + 48, left = tag[0] > W / 2, x0 = left ? tag[0] - 26 - w : tag[0] + 26, dx = (left ? 1 : -1) * (1 - k) * 40;
+      g.save(); g.globalAlpha = k; g.fillStyle = hot; rr(g, x0 + dx, tag[1] - 33, w, 66, 18); g.fill(); g.fillRect(left ? tag[0] - 26 : tag[0], tag[1] - 2, 26, 4); text(g, words, x0 + 24 + dx, tag[1] + 12, { size: 34, weight: 600, color: hot === WHITE ? BLACK : WHITE }); g.restore();
+    }
+    const all = sum.reduce((a, v) => a + v, 0) || 1; return u >= 1 ? 1 : sum.reduce((a, v, c) => a + v * clamp(head - c), 0) / all;
+  };
+  // a running number. Digits keep the same width, so it does not shake
+  const count = (s, final, y, max, t, color, still) => { if (t <= 0) return; const k = out(t / 0.6), e = inOut(still / 0.4), digit = () => Math.max(...[...'0123456789'].map((c) => g.measureText(c).width)) - 0.045 * size; let size = fit(final, max); g.font = `600 ${size}px ${FONTS.sans}`; const full = [...final].reduce((a, ch) => a + (/\d/.test(ch) ? digit() : g.measureText(ch).width - 0.045 * size), 0); size *= Math.min(1, (W - 2 * M) / full); g.font = `600 ${size}px ${FONTS.sans}`; const dw = digit(); let x = M - size * 0.04; g.save(); g.beginPath(); g.rect(0, y - size * 0.85, W, size * 1.1); g.clip(); [...s].forEach((ch) => { const d = /\d/.test(ch), w = g.measureText(ch).width, room = d ? lerp(dw, w - 0.045 * size, e) : w - 0.045 * size; text(g, ch, x + (d ? (room + 0.045 * size - w) / 2 : 0), y + (1 - k) * size, { size, weight: 600, color }); x += room; }); g.restore(); };
+  // a list where the length of each line is its number
+  const rows = (list, y, t, ink, hot, inkHot) => {
+    const mx = Math.max(1, ...list.map((l) => l[1])), p = Math.min(200, (H - M - y) / list.length);
+    list.forEach(([name, n, show], i) => {
+      const k = out((t - i * 0.1) / 0.8), w = Math.max(16, (W - 2 * M) * (n / mx)) * k, yy = y + i * p; if (k <= 0) return;
+      g.save(); g.beginPath(); g.rect(0, yy - 4, W, p); g.clip();
+      text(g, name, M, yy + 52 + (1 - k) * 60, { size: 42, weight: 500, color: ink }); text(g, show ?? say(Math.round(n * k)), W - M, yy + 58 + (1 - k) * 60, { size: 68, weight: 600, color: ink, align: 'right', track: -3 });
+      g.fillStyle = fade(ink, 0.12); rr(g, M, yy + 86, W - 2 * M, 34, 10); g.fill(); g.fillStyle = i ? fade(ink, 0.55) : hot; rr(g, M, yy + 86, w, 34, Math.min(10, w / 2)); g.fill(); g.restore();
+    });
+  };
   // the real card, in 3D
   const stage = (ry, rx, dist, x, y, tilt, shade = 0.4) => {
     r3.draw(ry, rx, dist); const s = 4.3 / dist, wide = Math.abs(Math.cos(ry * Math.PI / 180));
@@ -94,14 +137,25 @@ export async function makeWrapped(card, kind = 'code') {
 
   // ---------- what each kind is about
   const bestAt = Math.max(0, card.days.indexOf(card.best)), at = (i) => [Math.floor((i + card.firstWeekday) / 7), (i + card.firstWeekday) % 7];
+  const gone = Math.max(1, (card.days.reduce((a, n, i) => (n ? i : a), 0) + 1) / 7); // weeks so far
+  const gh = card.coauth || {}, shipped = () => {
+    const list = [['Commits', gh.all], ['Pull requests', gh.prs], ['Merged', gh.merged], ['Commits with Claude', gh.claude]].filter((l) => l[1]).sort((a, b) => b[1] - a[1]);
+    return list.length > 1 && { beats: 4, bg: BLACK, ink: WHITE, draw(t) { line('What I shipped', M - 5, 310, fit('What I shipped', 140), t - 0.1, WHITE); rows(list, 440, t - 0.3, WHITE, BLUE);
+      if (list.length < 4) facts([gh.all && [say(Math.round(gh.all / gone)), 'commits a week'], gh.prs && [say(Math.round(gh.prs / gone)), 'PRs a week'], gh.prs && gh.merged && [`${Math.round((100 * gh.merged) / gh.prs)}%`, 'merged']], t - 0.9, WHITE); } };
+  };
+  // both tools together
+  const both = ai && { s: ai.c.s + ai.x.s, m: ai.c.m + ai.x.m, u: ai.c.u + ai.x.u, l: Math.max(ai.c.l || 0, ai.x.l || 0) / 10, k: [0, 1, 2].map((i) => (ai.c.k?.[i] || 0) + (ai.x.k?.[i] || 0)) };
+  const short = (n) => (n >= 1e4 ? big(n) : say(n)), hour = (n) => (n >= 10 ? Math.round(n) : n.toFixed(1)) + ' h';
+  const burn = ai && (ai.c.dt || ai.x.dt) ? card.days.map((_, i) => [ai.c, ai.x].reduce((a, x) => a + (x.dt ? unpackDays(x.dt[i] || 'A', x.pk)[0] : 0), 0)) : null;
   const kinds = {
     code: () => [
       open(BLUE, WHITE, 'My year', 'of code'),
-      { beats: 4, bg: PAPER, ink: BLACK, draw(t) { // every day of the year, standing on the bottom edge
-        const n = card.days.length, w = W / n;
-        card.days.forEach((d, i) => { if (!d) return; const k = out((t - 0.15 - (i / n) * 0.9) / 0.8), h = (d / card.best) ** 0.55 * 700 * k; g.fillStyle = i === bestAt ? BLUE : BLACK; g.fillRect(i * w, H - h, Math.max(1.6, w * 0.72), h); });
-        roll(say(card.total), 440, 330, t - 0.1, BLACK); small('contributions', 556, t - 0.35, BLACK);
+      { beats: 7, bg: PAPER, ink: BLACK, draw(t) { // the whole year, week by week
+        const f = weeks(card.days, 1030, 420, t - 0.3, BLACK, BLUE, say(card.best));
+        facts([[String(Math.round(card.total / Math.max(1, card.active))), 'on an active day'], [String(card.active), 'days active'], [LONG[card.months.indexOf(Math.max(...card.months))], 'biggest month']], t - 2.9, BLACK);
+        count(say(Math.round(card.total * f)), say(card.total), 440, 310, t - 0.1, BLACK, t - 0.3 - PASS); small('contributions', 556, t - 0.35, BLACK);
       } },
+      shipped(),
       { beats: 4, bg: BLUE, ink: WHITE, draw(t) {
         roll(String(card.streak), 440, 340, t - 0.1, WHITE); small(card.streak === 1 ? 'day in a row' : 'days in a row', 522, t - 0.35, WHITE);
         cells(card.streak, 620, 640, t - 0.4, WHITE);
@@ -128,7 +182,7 @@ export async function makeWrapped(card, kind = 'code') {
             const k = out((t - 0.1 - i * 0.05) / 0.9), h = Math.max(70, (n / Math.max(1, card.months[top])) * 780) * k; g.fillStyle = i === top ? LIME : '#26262b'; g.fillRect(i * w, H - h, w + 0.6, h);
             text(g, MONTHS[i][0], i * w + w / 2, H - 24 + (1 - k) * 80, { size: 34, weight: 600, color: i === top ? BLACK : fade(WHITE, 0.6), align: 'center' });
           });
-          line(LONG[top], M - 5, 310, fit(LONG[top], 150), t - 0.1, WHITE); small('my biggest month', 392, t - 0.35, WHITE);
+          line(LONG[top], M - 5, 310, fit(LONG[top], 150), t - 0.1, WHITE); small(`my biggest month, ${say(card.months[top])} contributions`, 392, t - 0.35, WHITE);
         } },
         { beats: 4, bg: LIME, ink: BLACK, draw(t) {
           const s = `${DAYS[day]}s`; line(s, M - 5, 310, fit(s, 150), t - 0.1, BLACK); small('when I got the most done', 392, t - 0.35, BLACK);
@@ -147,7 +201,13 @@ export async function makeWrapped(card, kind = 'code') {
         open(VIOLET, WHITE, 'The hours', 'I put in', true),
         { beats: 4, bg: '#0c0618', ink: LILAC, draw(t) {
           roll(say(h), 440, 340, t - 0.1, WHITE); small(days > 1 ? `hours with my agents, ${days} full days` : 'hours with my agents', 522, t - 0.35, LILAC);
-          if (days > 1) cells(days, 620, 640, t - 0.4, LILAC, { round: true });
+          if (days > 1) cells(days, 620, 500, t - 0.4, LILAC, { round: true });
+          facts([[say(both.s), 'sessions'], both.l > 0 && [hour(both.l), 'longest session'], [short(both.m), 'replies']], t - 0.9, WHITE);
+        } },
+        both.s > 1 && { beats: 4, bg: VIOLET, ink: WHITE, draw(t) { // one dot per session, or per ten when there are thousands
+          const one = both.s > 1500 ? 10 : 1; roll(say(both.s), 440, 340, t - 0.1, WHITE); small(one > 1 ? 'sessions, ten per dot' : 'sessions, one per dot', 522, t - 0.35, WHITE);
+          cells(Math.ceil(both.s / one), 610, 500, t - 0.4, WHITE, { round: true });
+          facts([[h / both.s >= 1 ? hour(h / both.s) : `${Math.round((60 * h) / both.s)} min`, 'each, on average'], [say(Math.round(both.m / both.s)), 'replies in each'], both.u > 0 && [short(both.u), 'tools used']], t - 0.9, WHITE);
         } },
         { beats: 4, bg: LILAC, ink: '#1a0b4d', draw(t) { // a day as a clock, midnight at the top
           const cx = W / 2, cy = 885, a = 175; line(when, M - 5, 310, fit(when, 150), t - 0.1, '#1a0b4d'); small('when I worked the most', 392, t - 0.35, '#1a0b4d');
@@ -172,10 +232,15 @@ export async function makeWrapped(card, kind = 'code') {
       const two = [['Claude Code', c.t, '#d97757'], ['Codex', x.t, '#10a37f']].filter((v) => v[1]).sort((a, b) => b[1] - a[1]);
       const list = [
         open(ORANGE, BLACK, 'The tokens', 'I burned', true),
+        burn && { beats: 7, bg: BLACK, ink: WHITE, draw(t) {
+          const lit = ai.days.length; const f = weeks(burn, 1030, 480, t - 0.3, ORANGE, WHITE, big(Math.max(...burn))); count(f * all < 1 ? '0' : big(f * all), big(all), 400, 260, t - 0.1, WHITE, t - 0.3 - PASS); small(`tokens burned, ${big(all / Math.max(1, lit))} on an active day`, 478, t - 0.35, WHITE);
+          facts(both.k[1] > 0 ? [[big(both.k[1]), 'written by agents'], [big(both.k[0]), 'read'], [big(both.k[2]), 'from the cache']] : [], t - 2.9, WHITE);
+        } },
         { beats: 4, bg: BLACK, ink: WHITE, draw(t) { // the glass of the 3D films, on fire
           glass.draw(9 + t * 1.6, 0, 0.6); g.save(); g.filter = 'contrast(1.35) brightness(1.7)'; g.drawImage(glass.canvas, 0, 0); g.restore();
           g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = ORANGE; g.fillRect(0, 0, W, H); g.restore();
-          roll(big(all), 740, 340, t - 0.1, WHITE); small('tokens burned', 822, t - 0.35, WHITE); small(`${say(c.m + x.m)} replies from my agents`, H - M, t - 0.7, WHITE);
+          const tools = burn && both.u > 0; roll(tools ? say(both.u) : big(all), 740, 340, t - 0.1, WHITE); small(tools ? 'tools used by my agents' : 'tokens burned', 822, t - 0.35, WHITE);
+          facts([[say(both.s), 'sessions'], [short(both.m), 'replies'], [hour(c.h + x.h), 'of work']], t - 0.8, WHITE);
         } },
         { beats: 4, bg: PAPER, ink: BLACK, draw(t) { // two circles, their areas are the tokens
           const [a, b] = two; line(a[0], M - 5, 310, fit(a[0], 140), t - 0.1, BLACK); small(b ? `did ${Math.round((100 * a[1]) / all)}% of it` : 'did all of it', 392, t - 0.35, BLACK);
@@ -187,19 +252,32 @@ export async function makeWrapped(card, kind = 'code') {
           }
         } },
       ];
-      if (model) list.push({ beats: 4, bg: BLACK, ink: WHITE, draw(t) { // its name, in rows that pass each other
-        const size = 200, word = `${model}   `; g.font = `600 ${size}px ${FONTS.sans}`; const w = g.measureText(word).width - 0.03 * size * word.length;
-        for (let i = 0; i < 5; i++) {
-          const k = out((t - 0.1 - Math.abs(i - 2) * 0.08) / 0.8), s = i % 2 ? 1 : -1, x0 = -w + ((((s * t * 90 + i * 260) % w) + w) % w); if (k <= 0) continue;
-          for (let x1 = x0; x1 < W; x1 += w) text(g, word, x1, 560 + i * 185, { size, weight: 600, color: i === 2 ? ORANGE : fade(WHITE, 0.13 * k), track: -0.03 * size });
-        }
-        small('my favourite model', 260, t - 0.35, WHITE);
+      const mix = {}; for (const [m, n] of [...(c.ms || []), ...(x.ms || [])]) { const k = prettyModel(m); mix[k] = (mix[k] || 0) + n; }
+      const used = Object.entries(mix).sort((p, q) => q[1] - p[1]).slice(0, 4), sum = used.reduce((p, q) => p + q[1], 0);
+      const fav = used[0]?.[0] || model;
+      if (fav) list.push({ beats: 4, bg: BLACK, ink: WHITE, draw(t) {
+        line(fav, M - 5, 310, fit(fav, 150), t - 0.1, WHITE); small('my favourite model', 392, t - 0.35, WHITE);
+        if (used.length > 1) return rows(used.map(([m, n]) => [m, n, n / sum < 0.01 ? '<1%' : `${Math.round((100 * n) / sum)}%`]), 520, t - 0.3, WHITE, ORANGE);
+        const size = 200, word = `${fav}   `; g.font = `600 ${size}px ${FONTS.sans}`; const w = g.measureText(word).width - 0.03 * size * word.length; // alone: its name, in rows that pass each other
+        for (let i = 0; i < 4; i++) { const k = out((t - 0.1 - i * 0.08) / 0.8), x0 = -w + ((((((i % 2 ? 1 : -1) * t * 90 + i * 260) % w) + w) % w)); if (k > 0) for (let x1 = x0; x1 < W; x1 += w) text(g, word, x1, 690 + i * 185, { size, weight: 600, color: i === 1 ? ORANGE : fade(WHITE, 0.13 * k), track: -0.03 * size }); }
+      } });
+      // everything on one slip of paper, coming out of the printer
+      const slip = [['Commits', gh.all && say(gh.all)], ['Pull requests', gh.prs && say(gh.prs)], ['Sessions', say(both.s)], ['Hours', say(c.h + x.h)], ['Longest session', both.l > 0 && hour(both.l)], ['Replies', say(both.m)], ['Tools used', both.u > 0 && say(both.u)], ['Claude Code', c.t > 0 && big(c.t)], ['Codex', x.t > 0 && big(x.t)], ['Written by agents', both.k[1] > 0 && big(both.k[1])], ['Read from the cache', both.k[2] > 0 && big(both.k[2])]].filter((l) => l[1]);
+      list.push({ beats: 5, bg: ORANGE, ink: BLACK, draw(t) {
+        const w = 780, pad = 54, step = 62, h = 190 + slip.length * step + 250, x0 = (W - w) / 2, n = slip.length + 3, q = clamp((t - 0.15) / 2) * n, f = Math.floor(q), y1 = 150 + h * Math.min(1, (f + out((q - f) * 1.6)) / n), y0 = y1 - h;
+        g.save(); g.beginPath(); g.rect(0, 150, W, H); g.clip(); g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 60; g.shadowOffsetY = 24; g.fillStyle = WHITE;
+        g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + w, y0); for (let i = 26; i >= 0; i--) g.lineTo(x0 + (w * i) / 26, y1 - (i % 2 ? 16 : 0)); g.closePath(); g.fill(); g.shadowColor = 'transparent';
+        text(g, NAME, x0 + pad, y0 + 92, { size: 58, weight: 600, color: BLACK, track: -2.4 }); text(g, `@${card.login}`, x0 + pad, y0 + 138, { size: 32, weight: 500, color: fade(BLACK, 0.6) });
+        slip.forEach(([a, v], i) => { const y = y0 + 212 + i * step; text(g, a, x0 + pad, y, { size: 36, weight: 500, color: BLACK }); text(g, v, x0 + w - pad, y, { size: 36, weight: 600, color: BLACK, align: 'right', track: -0.5 }); });
+        const y = y0 + 212 + slip.length * step; g.fillStyle = BLACK; g.fillRect(x0 + pad, y - 30, w - 2 * pad, 3); text(g, 'Tokens burned', x0 + pad, y + 60, { size: 36, weight: 600, color: BLACK }); text(g, big(all), x0 + w - pad, y + 74, { size: 104, weight: 600, color: ORANGE, align: 'right', track: -5 });
+        const bars = card.days.slice(0, 364), bw = (w - 2 * pad) / 91; for (let i = 0; i < 91; i++) { const v = bars[i * 4] + bars[i * 4 + 1] + bars[i * 4 + 2] + bars[i * 4 + 3]; g.fillStyle = BLACK; if (v) g.fillRect(x0 + pad + i * bw, y + 108, Math.max(1.5, bw * Math.min(0.9, 0.2 + Math.sqrt(v / (card.best * 1.5)))), 56); }
+        g.restore(); g.fillStyle = BLACK; rr(g, x0 - 34, 138, w + 68, 18, 9); g.fill();
       } });
       return [...list, show(ORANGE, BLACK, true), finish];
     },
   };
   if (!kinds[kind] || (KINDS.find((k) => k.id === kind).ai && !ai)) throw new Error(`No ${kind} Wrapped for this card`);
-  const scenes = kinds[kind](); let end = 0; for (const s of scenes) { s.from = end; end += s.beats * BEAT; s.to = end; }
+  const scenes = kinds[kind]().filter(Boolean); let end = 0; for (const s of scenes) { s.from = end; end += s.beats * BEAT; s.to = end; }
 
   const paint = (s, t) => {
     g.fillStyle = s.bg; g.fillRect(0, 0, W, H); s.draw(t - s.from, s.beats * BEAT);
