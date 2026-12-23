@@ -2,6 +2,7 @@
 // right here in the browser and keep only totals. Nothing is uploaded.
 
 import { EXTRA, longest, packDays, topModels } from '../lib/burn.mjs';
+import { addCost, total as price } from '../lib/prices.mjs';
 
 const GAP = 30 * 60 * 1000;
 
@@ -90,12 +91,12 @@ export async function connectTool(want, year, onProgress) {
 
   const total = files.reduce((a, f) => a + f.file.size, 0) || 1;
   let readBytes = 0, lastYield = performance.now();
-  const r = { tool: want, sessions: new Set(), m: 0, t: 0, models: {}, days: new Set(), spans: [], byHour: Array(24).fill(0), u: 0, l: 0, k: [0, 0, 0], day: Array(366).fill(0) };
+  const r = { bill: { usd: 0, blind: 0 }, tool: want, sessions: new Set(), m: 0, t: 0, models: {}, days: new Set(), spans: [], byHour: Array(24).fill(0), u: 0, l: 0, k: [0, 0, 0], day: Array(366).fill(0) };
   const seen = new Set();
 
   // read one file into its own tally; only merged when the whole file was read
   const readOne = async (file) => {
-    const f = { times: [], m: 0, t: 0, models: {}, sessions: new Set(), days: new Set(), byHour: Array(24).fill(0), ids: [], local: new Set(), u: 0, k: [0, 0, 0], day: Array(366).fill(0) };
+    const f = { bill: { usd: 0, blind: 0 }, times: [], m: 0, t: 0, models: {}, sessions: new Set(), days: new Set(), byHour: Array(24).fill(0), ids: [], local: new Set(), u: 0, k: [0, 0, 0], day: Array(366).fill(0) };
     let codexTokens = 0, use = null, codexModel = null, inYear = false;
     await eachLine(file, (line) => {
       const ts = str(line, 'timestamp');
@@ -117,7 +118,7 @@ export async function connectTool(want, year, onProgress) {
         f.m++;
         const k = [num(line, 'input_tokens', u) + num(line, 'cache_creation_input_tokens', u), num(line, 'output_tokens', u), num(line, 'cache_read_input_tokens', u)], sum = k[0] + k[1] + k[2];
         f.t += sum; f.day[day] += sum; k.forEach((n, i) => { f.k[i] += n; });
-        const model = str(line, 'model');
+        const model = str(line, 'model'), wrote = num(line, 'cache_creation_input_tokens', u), hour = num(line, 'ephemeral_1h_input_tokens', u); if (sum) addCost(f.bill, model, [k[0] - wrote, wrote - hour, hour, k[2], k[1]]);
         if (model && !model.startsWith('<')) f.models[model] = (f.models[model] || 0) + 1;
         const sid = str(line, 'sessionId'); if (sid) f.sessions.add(sid);
         f.days.add(day);
@@ -127,7 +128,7 @@ export async function connectTool(want, year, onProgress) {
         if (line.includes('"type":"token_count"')) {
           const i = line.indexOf('"total_token_usage"');
           const now = i >= 0 ? num(line, 'total_tokens', i) : 0, cached = num(line, 'cached_input_tokens', i);
-          if (now > codexTokens) { f.day[day] += now - codexTokens; codexTokens = now; use = [num(line, 'input_tokens', i) - cached, num(line, 'output_tokens', i), cached]; }
+          if (now > codexTokens) { f.day[day] += now - codexTokens; codexTokens = now; const a = use || [0, 0, 0]; use = [num(line, 'input_tokens', i) - cached, num(line, 'output_tokens', i), cached]; const [i0, o0, c0] = use.map((n, j) => Math.max(0, n - a[j])); addCost(f.bill, codexModel, [i0, 0, 0, c0, o0]); }
         }
         if (line.includes('"type":"response_item"') && /"type":"\w+_call"/.test(line.slice(0, 400))) f.u++;
         if (line.includes('"role":"assistant"') && line.includes('"type":"message"')) { f.m++; f.byHour[new Date(t).getHours()]++; }
@@ -147,7 +148,7 @@ export async function connectTool(want, year, onProgress) {
     }
     if (f) {
       f.ids.forEach((id) => seen.add(id));
-      r.m += f.m; r.t += f.t; r.u += f.u; f.k.forEach((n, i) => { r.k[i] += n; }); f.day.forEach((n, i) => { r.day[i] += n; });
+      r.bill.usd += f.bill.usd; r.bill.blind += f.bill.blind; r.m += f.m; r.t += f.t; r.u += f.u; f.k.forEach((n, i) => { r.k[i] += n; }); f.day.forEach((n, i) => { r.day[i] += n; });
       for (const [k, v] of Object.entries(f.models)) r.models[k] = (r.models[k] || 0) + v;
       f.sessions.forEach((x) => r.sessions.add(x));
       f.days.forEach((x) => r.days.add(x));
@@ -162,7 +163,7 @@ export async function connectTool(want, year, onProgress) {
   onProgress && onProgress(1);
   const mod = Object.entries(r.models).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
   return { tool: want, h: wallHours(r.spans), s: r.sessions.size, m: r.m, t: r.t, d: r.days.size, mod, days: r.days, byHour: r.byHour,
-    u: r.u, l: Math.round(r.l * 10), k: r.k, ms: topModels(r.models), pk: Math.max(...r.day), dt: r.t ? packDays(r.day) : '' };
+    usd: price(r.bill, r.t), u: r.u, l: Math.round(r.l * 10), k: r.k, ms: topModels(r.models), pk: Math.max(...r.day), dt: r.t ? packDays(r.day) : '' };
 }
 
 const EMPTY = { h: 0, s: 0, m: 0, t: 0, d: 0, mod: null, ...EXTRA };

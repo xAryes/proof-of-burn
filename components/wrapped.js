@@ -6,7 +6,7 @@ import { makeBackdrop } from './backdrop';
 import { NAME } from './name';
 
 const W = 1080, H = 1350, M = 84;
-const BLACK = '#08080a', WHITE = '#ffffff', PAPER = '#f3f2ee', BLUE = '#1c3fdc', VIOLET = '#4a23d6', LILAC = '#cbbaff', ORANGE = '#ff5a1f', LIME = '#d4f23a';
+const BLACK = '#08080a', WHITE = '#ffffff', PAPER = '#f3f2ee', BLUE = '#1c3fdc', VIOLET = '#4a23d6', LILAC = '#cbbaff', ORANGE = '#ff5a1f', LIME = '#d4f23a', GREEN = '#2fd07f';
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const KINDS = [
   { id: 'code', label: 'Code', color: BLUE },
@@ -143,7 +143,7 @@ export async function makeWrapped(card, kind = 'code', BEAT = 60 / 87.4) {
       if (list.length < 4) facts([gh.all && [say(Math.round(gh.all / gone)), 'commits a week'], gh.prs && [say(Math.round(gh.prs / gone)), 'PRs a week'], gh.prs && gh.merged && [`${Math.round((100 * gh.merged) / gh.prs)}%`, 'merged']], t - 0.9, WHITE); } };
   };
   // both tools together
-  const both = ai && { s: ai.c.s + ai.x.s, m: ai.c.m + ai.x.m, u: ai.c.u + ai.x.u, l: Math.max(ai.c.l || 0, ai.x.l || 0) / 10, k: [0, 1, 2].map((i) => (ai.c.k?.[i] || 0) + (ai.x.k?.[i] || 0)) };
+  const both = ai && { s: ai.c.s + ai.x.s, m: ai.c.m + ai.x.m, u: ai.c.u + ai.x.u, l: Math.max(ai.c.l || 0, ai.x.l || 0) / 10, k: [0, 1, 2].map((i) => (ai.c.k?.[i] || 0) + (ai.x.k?.[i] || 0)), usd: [ai.c, ai.x].some((x) => x.t && !x.usd) ? 0 : ai.c.usd + ai.x.usd };
   const hour = (n) => (n >= 10 ? Math.round(n) : n.toFixed(1)) + ' h';
   const kinds = {
     code: () => [
@@ -243,6 +243,13 @@ export async function makeWrapped(card, kind = 'code', BEAT = 60 / 87.4) {
           small('tokens burned', base + 86, t - 0.35, WHITE);
           facts([[near(Math.round(all / Math.max(1, ai.days.length))), 'a day'], [say(both.s), 'sessions'], both.u > 0 ? [say(both.u), 'tools used'] : [say(both.m), 'replies']], t - 2.2, WHITE);
         } },
+        both.usd >= 10 && { beats: 5, bg: GREEN, ink: BLACK, draw(t) { // the same tokens at API prices, in bills
+          const note = [1, 10, 100, 1000, 10000].find((n) => both.usd / n <= 400) || 1e5, n = Math.max(1, Math.round(both.usd / note)); let c = 4; while (Math.ceil(n / c) * ((W - 2 * M) / c) * 0.5 > 500) c++;
+          const p = (W - 2 * M) / c, bw = p * 0.86, bh = p * 0.4;
+          roll(`$${say(both.usd)}`, 440, 300, t - 0.1, BLACK); small('what it would cost at API prices', 526, t - 0.35, BLACK);
+          for (let i = 0; i < n; i++) { const k = out((t - 0.5 - (i / n) * 1.5) / 0.4); if (k <= 0) continue; const x = M + (i % c) * p, y = 600 + Math.floor(i / c) * p * 0.5 - (1 - k) * 160; g.save(); g.globalAlpha = Math.min(1, k * 1.5); g.fillStyle = BLACK; rr(g, x, y, bw, bh, Math.min(10, bh * 0.16)); g.fill(); g.fillStyle = GREEN; g.beginPath(); g.arc(x + bw / 2, y + bh / 2, bh * 0.26, 0, 7); g.fill(); g.restore(); }
+          facts([[`$${say(note)}`, 'per bill'], [`$${say(Math.max(1, Math.round(both.usd / Math.max(1, ai.days.length))))}`, 'a day'], [`$${say(Math.max(1, Math.round(both.usd / Math.max(1, both.s))))}`, 'a session']], t - 1.6, BLACK);
+        } },
         { beats: 4, bg: PAPER, ink: BLACK, draw(t) { // two circles, their areas are the tokens
           const [a, b] = two; line(a[0], M - 5, 310, fit(a[0], 140), t - 0.1, BLACK); small(b ? `did ${Math.round((100 * a[1]) / all)}% of it` : 'did all of it', 392, t - 0.35, BLACK);
           const ra = 370, k = out((t - 0.25) / 1), cx = W / 2 - (b ? 60 : 0), cy = 900; g.fillStyle = a[2]; g.beginPath(); g.arc(cx, cy, ra * k, 0, 7); g.fill(); text(g, near(a[1]), cx, cy + 50, { size: 150 * Math.max(0.01, k), weight: 600, color: WHITE, align: 'center', track: -7 });
@@ -263,9 +270,9 @@ export async function makeWrapped(card, kind = 'code', BEAT = 60 / 87.4) {
         for (let i = 0; i < 4; i++) { const k = out((t - 0.1 - i * 0.08) / 0.8), x0 = -w + ((((((i % 2 ? 1 : -1) * t * 90 + i * 260) % w) + w) % w)); if (k > 0) for (let x1 = x0; x1 < W; x1 += w) text(g, word, x1, 690 + i * 185, { size, weight: 600, color: i === 1 ? ORANGE : fade(WHITE, 0.13 * k), track: -0.03 * size }); }
       } });
       // everything on one slip of paper, coming out of the printer
-      const slip = [['Commits', gh.all && say(gh.all)], ['Pull requests', gh.prs && say(gh.prs)], ['Sessions', say(both.s)], ['Hours', say(c.h + x.h)], ['Longest session', both.l > 0 && hour(both.l)], ['Replies', say(both.m)], ['Tools used', both.u > 0 && say(both.u)], ['Claude Code', c.t > 0 && say(c.t)], ['Codex', x.t > 0 && say(x.t)], ['Written by agents', both.k[1] > 0 && say(both.k[1])], ['Read from the cache', both.k[2] > 0 && say(both.k[2])]].filter((l) => l[1]);
+      const slip = [['Commits', gh.all && say(gh.all)], ['Pull requests', gh.prs && say(gh.prs)], ['Sessions', say(both.s)], ['Hours', say(c.h + x.h)], ['Longest session', both.l > 0 && hour(both.l)], ['Replies', say(both.m)], ['Tools used', both.u > 0 && say(both.u)], ['Claude Code', c.t > 0 && say(c.t)], ['Codex', x.t > 0 && say(x.t)], ['Written by agents', both.k[1] > 0 && say(both.k[1])], ['Read from the cache', both.k[2] > 0 && say(both.k[2])], ['At API prices', both.usd >= 10 && `$${say(both.usd)}`]].filter((l) => l[1]);
       list.push({ beats: 5, bg: ORANGE, ink: BLACK, draw(t) {
-        const w = 780, pad = 54, step = 59, h = 190 + slip.length * step + 272, x0 = (W - w) / 2, n = slip.length + 3, q = clamp((t - 0.15) / 2) * n, f = Math.floor(q), y1 = 150 + h * Math.min(1, (f + out((q - f) * 1.6)) / n), y0 = y1 - h;
+        const w = 780, pad = 54, step = Math.min(59, 650 / slip.length), h = 190 + slip.length * step + 272, x0 = (W - w) / 2, n = slip.length + 3, q = clamp((t - 0.15) / 2) * n, f = Math.floor(q), y1 = 150 + h * Math.min(1, (f + out((q - f) * 1.6)) / n), y0 = y1 - h;
         g.save(); g.beginPath(); g.rect(0, 150, W, H); g.clip(); g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 60; g.shadowOffsetY = 24; g.fillStyle = WHITE;
         g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + w, y0); for (let i = 26; i >= 0; i--) g.lineTo(x0 + (w * i) / 26, y1 - (i % 2 ? 16 : 0)); g.closePath(); g.fill(); g.shadowColor = 'transparent';
         text(g, NAME, x0 + pad, y0 + 92, { size: 58, weight: 600, color: BLACK, track: -2.4 }); text(g, `@${card.login}`, x0 + pad, y0 + 138, { size: 32, weight: 500, color: fade(BLACK, 0.6) });

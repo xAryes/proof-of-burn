@@ -34,7 +34,7 @@ Four kinds, about 20 seconds each, made in your browser. Save the video, or save
 
 | Hours | Tokens |
 |---|---|
-| <img src="media/wrapped-hours.webp" width="400" alt="Violet: hours with your agents, sessions, time of day, days with them"> | <img src="media/wrapped-tokens.webp" width="400" alt="Orange: every token you burned, sessions, tools used, Claude Code and Codex, models, and everything on one receipt"> |
+| <img src="media/wrapped-hours.webp" width="400" alt="Violet: hours with your agents, sessions, time of day, days with them"> | <img src="media/wrapped-tokens.webp" width="400" alt="Orange: every token you burned, what it would cost at API prices, sessions, tools used, Claude Code and Codex, models, and everything on one receipt"> |
 
 Code and Whole year only need your username. Hours and Tokens use your [AI year](#add-your-ai-year).
 
@@ -53,6 +53,8 @@ npm run ai -- <username>
 ```
 
 Both read the logs on your own computer and keep only totals: hours, sessions, longest session, replies, tools used, tokens per day, models, active days and hours of the day. No prompts, code or file names. The longest session is the time one session was active, even over several days, with pauses over 30 minutes left out. The totals are stored in your card's link, so anyone you give the link to can read them. Tokens include cached ones, which are most of the count.
+
+The cost is an estimate, not your bill: each request at the standard API price of its model on 23 December 2026 (`lib/prices.mjs`). On a subscription you paid something else. If too many tokens come from a model without a known price, no cost is shown.
 
 Claude Code deletes old logs after a while, 30 days unless you changed `cleanupPeriodDays` in its settings. Only the logs still on your computer can be counted.
 
@@ -94,6 +96,7 @@ The other people on the cards are made up.
 |---|---|
 | `lib/github.js` | Reads the public contribution calendar and works out the stats |
 | `lib/ai.js`, `burn.mjs` | The AI totals in the link, and your commits and pull requests |
+| `lib/prices.mjs` | API prices per model. Add new models here |
 | `components/drawCard.js` | Draws both faces of the card, and a mask that says where the foil is |
 | `components/cardShader.js` | Turns the mask into moving light on the site |
 | `components/wrapped.js` | The four Wrapped films. Start here to add your own kind |

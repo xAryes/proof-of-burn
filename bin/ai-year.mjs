@@ -10,6 +10,7 @@ import os from 'node:os';
 import readline from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { longest, packDays, topModels } from '../lib/burn.mjs';
+import { addCost, total } from '../lib/prices.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -68,7 +69,7 @@ function wallHours(sp) {
   return ms / 36e5;
 }
 
-function newTool() { return { sessions: new Set(), messages: 0, tokens: 0, models: {}, days: new Set(), spans: [], byHour: Array(24).fill(0), tools: 0, longest: 0, kinds: [0, 0, 0], day: Array(366).fill(0) }; }
+function newTool() { return { bill: { usd: 0, blind: 0 }, sessions: new Set(), messages: 0, tokens: 0, models: {}, days: new Set(), spans: [], byHour: Array(24).fill(0), tools: 0, longest: 0, kinds: [0, 0, 0], day: Array(366).fill(0) }; }
 const claude = newTool(), codex = newTool();
 
 // ---- Claude Code: ~/.claude/projects/**/<session>.jsonl
@@ -89,6 +90,7 @@ for (const f of walk(path.join(HOME, '.claude', 'projects'))) {
     claude.messages++;
     const k = [(u.input_tokens || 0) + (u.cache_creation_input_tokens || 0), u.output_tokens || 0, u.cache_read_input_tokens || 0], sum = k[0] + k[1] + k[2];
     claude.tokens += sum; claude.day[dayIndex(t)] += sum; k.forEach((n, i) => { claude.kinds[i] += n; });
+    const hour = u.cache_creation?.ephemeral_1h_input_tokens || 0; if (sum) addCost(claude.bill, m.model, [u.input_tokens || 0, (u.cache_creation_input_tokens || 0) - hour, hour, k[2], k[1]]);
     if (m.model && !m.model.startsWith('<')) claude.models[m.model] = (claude.models[m.model] || 0) + 1;
     if (d.sessionId) claude.sessions.add(d.sessionId);
     claude.days.add(dayIndex(t));
@@ -110,7 +112,8 @@ for (const f of walk(path.join(HOME, '.codex', 'sessions'))) {
     if (d.type === 'turn_context' && p.model) model = p.model;
     if (d.type === 'event_msg' && p.type === 'token_count' && p.info?.total_token_usage) {
       const now = p.info.total_token_usage.total_tokens || 0;
-      if (now > tokens) { codex.day[dayIndex(t)] += now - tokens; tokens = now; use = p.info.total_token_usage; }
+      if (now > tokens) { codex.day[dayIndex(t)] += now - tokens; tokens = now;
+        const a = use || {}, b = use = p.info.total_token_usage, more = (f) => Math.max(0, (b[f] || 0) - (a[f] || 0)), c = more('cached_input_tokens'); addCost(codex.bill, model, [Math.max(0, more('input_tokens') - c), 0, 0, c, more('output_tokens')]); }
     }
     if (d.type === 'response_item' && /_call$/.test(p.type)) codex.tools++;
     if (d.type === 'response_item' && p.type === 'message' && p.role === 'assistant') { said++; codex.messages++; codex.byHour[new Date(t).getHours()]++; }
@@ -131,7 +134,7 @@ const days = new Set([...claude.days, ...codex.days]);
 const bits = new Uint8Array(47);
 for (const d of days) if (d >= 0 && d < 372) bits[d >> 3] |= 1 << (d & 7);
 
-const pack = (x) => ({ h: Math.round(wallHours(x.spans)), s: x.sessions.size, m: x.messages, t: x.tokens, d: x.days.size, mod: top(x.models), u: x.tools, l: Math.round(x.longest * 10), k: x.kinds, ms: topModels(x.models), pk: Math.max(...x.day), dt: x.tokens ? packDays(x.day) : '' });
+const pack = (x) => ({ h: Math.round(wallHours(x.spans)), s: x.sessions.size, m: x.messages, t: x.tokens, d: x.days.size, mod: top(x.models), usd: total(x.bill, x.tokens), u: x.tools, l: Math.round(x.longest * 10), k: x.kinds, ms: topModels(x.models), pk: Math.max(...x.day), dt: x.tokens ? packDays(x.day) : '' });
 const mxh = Math.max(1, ...byHour);
 const data = { v: 1, y: YEAR, c: pack(claude), x: pack(codex), hr: byHour.indexOf(Math.max(...byHour)), bh: byHour.map((n) => Math.round((9 * n) / mxh)).join(''), ad: Buffer.from(bits).toString('base64url') };
 const enc = Buffer.from(JSON.stringify(data)).toString('base64url');
@@ -141,6 +144,7 @@ const fmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).
 console.log(`\nYour ${YEAR} with AI (read from this computer only)\n`);
 console.log(`  Claude Code  ${data.c.h} h · ${data.c.s} sessions · ${fmt(data.c.m)} replies · ${fmt(data.c.t)} tokens · ${data.c.mod || '-'}`);
 console.log(`  Codex        ${data.x.h} h · ${data.x.s} sessions · ${fmt(data.x.m)} replies · ${fmt(data.x.t)} tokens · ${data.x.mod || '-'}`);
+const usd = [data.c, data.x].some((x) => x.t && !x.usd) ? 0 : data.c.usd + data.x.usd; if (usd) console.log(`  At API prices  $${usd.toLocaleString('en-US')}`);
 console.log(`  Busiest hour ${String(data.hr).padStart(2, '0')}:00 · ${days.size} days with AI\n`);
 console.log('Only these totals go in the link. Your card:\n');
 console.log('  ' + url + '\n');

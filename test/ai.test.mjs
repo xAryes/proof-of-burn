@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { decodeAi, prettyModel, big } from '../lib/ai.js';
 import { mergeAi } from '../components/readAi.js';
 
+import { addCost, total } from '../lib/prices.mjs';
 import { packDays, unpackDays } from '../lib/burn.mjs';
 
 const got = (tool, h) => ({ tool, h, s: 1, m: 2, t: 3e9, d: 1, mod: 'claude-opus-5-6', days: new Set([0, 200]), byHour: Array.from({ length: 24 }, (_, i) => (i === 13 ? 9 : 1)) });
@@ -33,4 +34,10 @@ test('the tokens of each day survive the round trip', () => {
   assert.equal(back[0], 0); assert.equal(back[365], 365e6); assert.ok(Math.abs(back[200] - day[200]) < 5e6);
   const d = decodeAi(mergeAi(null, { ...got('claude', 40), u: 12, l: 95, k: [1, 2, 3], ms: [['claude-opus-5-6', 9]], pk: 365e6, dt: packDays(day) }, 2026).raw, 2026);
   assert.equal(d.c.u, 12); assert.equal(d.c.l, 95); assert.deepEqual(d.c.k, [1, 2, 3]); assert.equal(d.c.dt.length, 366); assert.deepEqual(d.c.ms, [['claude-opus-5-6', 9]]); assert.equal(d.x.dt, '');
+});
+test('tokens at API prices', () => {
+  const b = { usd: 0, blind: 0 }; addCost(b, 'claude-opus-5-5', [1e6, 1e6, 1e6, 1e6, 1e6]); assert.ok(Math.abs(b.usd - 37.2) < 1e-6);
+  const g = { usd: 0, blind: 0 }; addCost(g, 'gpt-6.3-astra', [3e5, 0, 0, 0, 1e5]); assert.ok(Math.abs(g.usd - (4.8 + 6)) < 1e-6);
+  const h = { usd: 0, blind: 0 }; addCost(h, 'claude-haiku-4-5-20251001', [1e6, 0, 0, 0, 0]); assert.ok(Math.abs(h.usd - 1) < 1e-6);
+  addCost(h, 'some-new-model', [9e6, 0, 0, 0, 0]); assert.equal(total(h, 1e7), 0); addCost(h, 'constructor', [1, 0, 0, 0, 0]); assert.equal(h.blind, 9e6 + 1);
 });
