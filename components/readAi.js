@@ -86,8 +86,8 @@ export async function connectTool(want, year, onProgress) {
     if (file.lastModified >= start) files.push({ file, handle: picked.lazy ? f : null }); // older files can't hold this year
   }
   if (!files.length) throw new Error(want === 'claude'
-    ? 'No Claude Code logs from this year in that folder. Pick the .claude folder in your home folder.'
-    : 'No Codex logs from this year in that folder. Pick the .codex folder in your home folder.');
+    ? 'No Claude Code logs from this year in that folder. The right one is ~/.claude, hidden by default: follow the steps above.'
+    : 'No Codex logs from this year in that folder. The right one is ~/.codex, hidden by default: follow the steps above.');
 
   const total = files.reduce((a, f) => a + f.file.size, 0) || 1;
   let readBytes = 0, lastYield = performance.now();

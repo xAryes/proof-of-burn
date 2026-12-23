@@ -46,7 +46,9 @@ You also get the card itself. Tilt it with your cursor, flip it, save both sides
 
 ## Add your AI year
 
-On your card page, click "Add your Claude Code and Codex year" and choose the folder it asks for. Or use the command:
+On your card page, click "Add your Claude Code and Codex year" and choose the folder it asks for: `.claude` for Claude Code, `.codex` for Codex. Both are in your home folder and hidden by default. On a Mac, press `⌘⇧G` in the folder window and paste the path, which the button has already copied.
+
+Or skip the folders and use the command:
 
 ```bash
 npm run ai -- <username>

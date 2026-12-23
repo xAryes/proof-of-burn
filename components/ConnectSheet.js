@@ -24,13 +24,21 @@ const TOOLS = [
   { key: 'codex', name: 'Codex', by: 'OpenAI', folder: '.codex', Mark: CodexMark },
 ];
 
+const pathOf = (key, os) => (os === 'win' ? `%USERPROFILE%\\.${key}` : `~/.${key}`);
+const Keys = ({ k }) => k.split(' ').map((c) => <kbd key={c}>{c}</kbd>);
+
 export default function ConnectSheet({ year, login, ai, onAi, onClose }) {
   const [state, setState] = useState({}); // key -> { p } | { err }
-  const [desktop, setDesktop] = useState(true);
-  useEffect(() => setDesktop(canPickFolder() && !/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)), []);
+  const [desktop, setDesktop] = useState(true), [os, setOs] = useState('mac');
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    setDesktop(canPickFolder() && !/Mobi|Android|iPhone|iPad/i.test(ua)); setOs(/Mac/i.test(ua) ? 'mac' : /Win/i.test(ua) ? 'win' : 'linux');
+  }, []);
 
   const go = async (key) => {
-    setState((s) => ({ ...s, [key]: { p: 0 } }));
+    setState((s) => ({ ...s, [key]: { open: true } })); // the steps stay on screen while the folder window is open
+    // folders that start with a dot are hidden in Finder, so the path is ready to paste
+    navigator.clipboard?.writeText(pathOf(key, os)).catch(() => {});
     try {
       const got = await connectTool(key, year, (p) => setState((s) => ({ ...s, [key]: { p } })));
       const next = mergeAi(ai, got, year);
@@ -71,18 +79,28 @@ export default function ConnectSheet({ year, login, ai, onAi, onClose }) {
                   <div className="toolprog"><div className="track"><i style={{ width: `${Math.round(st.p * 100)}%` }} /></div><span>Reading your {name} history… {Math.round(st.p * 100)}%</span></div>
                 ) : (
                   <ol className="steps2">
-                    <li>Click Connect</li>
-                    <li>Choose the <code>{folder}</code> folder in your home folder. Don't see it? Press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>.</kbd></li>
+                    <li>Click Connect. It copies <code>{pathOf(key, os)}</code> for you</li>
+                    {os === 'mac' ? <>
+                      <li>In the window that opens, press <Keys k="⌘ ⇧ G" />, then paste with <Keys k="⌘ V" /></li>
+                      <li>Press <Keys k="Return" />, then confirm</li>
+                    </> : os === 'win' ? <>
+                      <li>In the window that opens, paste it in the address bar and press <Keys k="Enter" /></li>
+                      <li>Click Select Folder</li>
+                    </> : <>
+                      <li>In the window that opens, press <Keys k="Ctrl L" /> and paste it</li>
+                      <li>Confirm. To see hidden folders, press <Keys k="Ctrl H" /></li>
+                    </>}
                   </ol>
                 )}
                 {st?.err && <div className="toolerr">{st.err}</div>}
-                <button className={`btn ${connected ? '' : 'dark'} wide`} disabled={!desktop || (st && st.p !== undefined)} onClick={() => go(key)}>
-                  {!desktop ? 'Open on your computer' : connected ? 'Read again' : `Connect ${name}`}
+                <button className={`btn ${connected ? '' : 'dark'} wide`} disabled={!desktop || (st && (st.open || st.p !== undefined))} onClick={() => go(key)}>
+                  {!desktop ? 'Open on your computer' : st?.open ? `Choose the ${folder} folder…` : connected ? 'Read again' : `Connect ${name}`}
                 </button>
               </div>
             );
           })}
         </div>
+        <p className="fine term">Rather use the terminal? In this project’s folder: <code>npm run ai -- {login}</code></p>
         <p className="fine">Read on your computer, in this tab. Nothing is uploaded; only the totals are added to your card link.</p>
       </div>
     </div>

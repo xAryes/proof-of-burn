@@ -1,10 +1,10 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { drawFront, drawBack, loadFonts, loadAvatar, CARD_W, CARD_H } from './drawCard';
 import { program, texture } from './gl';
 import { CARD_FRAG as FRAG } from './cardShader';
 
-
+let made = 0;
 
 /**
  * The card, with WebGL foil. Tilts toward the pointer; flips when `flipped` changes.
@@ -89,12 +89,14 @@ export default function FoilCard({ card, width = 600, flipped = false, track = '
     };
   }, [card, width, track]);
 
+  // a canvas whose WebGL was closed can't be drawn on again: every new drawing gets its own
+  const id = useMemo(() => ++made, [card, width, track]);
   const h = Math.round(width * CARD_H / CARD_W);
   const r = width * 0.04;
   return (
     <div style={{ perspective: 1600, width, height: h }} onClick={onClick}>
       <div ref={wrap} className="card3d" style={{ width, height: h, borderRadius: r }}>
-        <canvas key={`${width}-${card.login}`} ref={cv} style={{ width, height: h, borderRadius: r, display: 'block' }} />
+        <canvas key={id} ref={cv} style={{ width, height: h, borderRadius: r, display: 'block' }} />
       </div>
     </div>
   );
