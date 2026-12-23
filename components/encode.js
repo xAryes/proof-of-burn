@@ -2,11 +2,11 @@
 // falls back to recording the canvas with MediaRecorder.
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
 
-export const W = 1080, H = 1080, FPS = 60;
+export const FPS = 60;
 const BITRATE = 16e6;
 
-export async function encode(canvas, draw, DURATION, renderer, onProgress) {
-  const total = Math.round(DURATION * FPS);
+export async function encode({ canvas, draw, duration: DURATION }, onProgress) {
+  const total = Math.round(DURATION * FPS), W = canvas.width, H = canvas.height;
   try {
     if (typeof VideoEncoder === 'undefined') throw new Error('no webcodecs');
     const codecs = ['avc1.640033', 'avc1.640032', 'avc1.4d0033', 'avc1.42003e'];
@@ -31,7 +31,6 @@ export async function encode(canvas, draw, DURATION, renderer, onProgress) {
     }
     await enc.flush();
     muxer.finalize();
-    renderer.dispose();
     return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), ext: 'mp4' };
   } catch (e) {
     // fallback: record in real time
@@ -53,7 +52,6 @@ export async function encode(canvas, draw, DURATION, renderer, onProgress) {
       requestAnimationFrame(tick);
     });
     rec.stop(); await stopped;
-    renderer.dispose();
     const type = (mimeType || 'video/webm').split(';')[0];
     return { blob: new Blob(chunks, { type }), ext: type === 'video/mp4' ? 'mp4' : 'webm' };
   }

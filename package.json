@@ -2,7 +2,7 @@
   "name": "proof-of-burn",
   "private": true,
   "version": "0.1.0",
-  "description": "Your year of hard work on one card, and videos of it to post. From your GitHub, Claude Code and Codex.",
+  "description": "Your year of work, wrapped",
   "license": "SEE LICENSE IN LICENSE",
   "author": "xAryes (https://github.com/xAryes)",
   "engines": {
@@ -12,7 +12,7 @@
     "dev": "next dev -p 3950",
     "build": "next build",
     "start": "next start -p 3950",
-    "story": "node scripts/story.mjs",
+    "wrapped": "node scripts/wrapped.mjs",
     "ai": "node bin/ai-year.mjs",
     "film": "node render/film.mjs",
     "test": "node --test test/*.test.mjs",

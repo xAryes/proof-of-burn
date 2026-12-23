@@ -19,8 +19,8 @@ export default async function Home() {
       </header>
       <main className="home">
         <section className="pitch">
-          <h1>You worked hard all year. Show it.</h1>
-          <p className="sub">Type your GitHub username. You get a card of your year and a video to post.</p>
+          <h1>Your year of work, wrapped.</h1>
+          <p className="sub">Type your GitHub username. Pick a Wrapped, save it, go flex it.</p>
           <UserForm />
           <div className="try">
             <span>Try</span>
