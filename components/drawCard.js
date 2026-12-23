@@ -61,7 +61,10 @@ export function text(g, t, x, y, { size = 20, weight = 500, color = INK, align =
 }
 
 export const pct = (c) => (c?.coauth && c.coauth.all > 0 && c.coauth.claude > 0 ? Math.round((100 * c.coauth.claude) / c.coauth.all) : null);
-export const big = (n) => n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n);
+// 10 212: a space, since a comma reads as a decimal in half the world
+export const say = (n) => n.toLocaleString('en-US').replace(/,/g, '\u2004');
+const cut = (v) => (v < 99.95 ? v.toFixed(1).replace('.0', '') : String(Math.round(v)));
+export const big = (n) => n >= 1e9 ? `${cut(n / 1e9)}B` : n >= 1e6 ? `${cut(n / 1e6)}M` : n >= 1e3 ? `${cut(n / 1e3)}K` : String(n);
 export const prettyModel = (m) => {
   if (!m) return null;
   const c = m.match(/claude-(opus|sonnet|haiku|fable)-(\d+)(?:-(\d{1,2})(?!\d))?/i);
@@ -176,10 +179,10 @@ export function drawFront(card, img, scale = 2, p = 1) {
   gf.fillStyle = 'rgb(255,0,0)'; ghMark(gf, R - 42, P + 6, 42);
 
   // the number
-  const shown = Math.round(card.total * ease(p * 1.15)).toLocaleString('en-US');
+  const shown = say(Math.round(card.total * ease(p * 1.15)));
   let ns = 150;
   gi.font = `600 ${ns}px ${FONTS.sans}`;
-  while (gi.measureText(card.total.toLocaleString('en-US')).width > R - X && ns > 80) { ns -= 6; gi.font = `600 ${ns}px ${FONTS.sans}`; }
+  while (gi.measureText(say(card.total)).width > R - X && ns > 80) { ns -= 6; gi.font = `600 ${ns}px ${FONTS.sans}`; }
   text(gi, shown, X - 6, P + 236, { size: ns, weight: 600, track: -ns * 0.04 });
   gf.font = gi.font; gf.fillStyle = 'rgb(255,0,0)';
   text(gf, shown, X - 6, P + 236, { size: ns, weight: 600, track: -ns * 0.04, color: 'rgb(255,0,0)' });
@@ -187,7 +190,7 @@ export function drawFront(card, img, scale = 2, p = 1) {
 
   // three facts
   const share = pct(card);
-  const facts = [[card.best.toLocaleString('en-US'), `best day, ${card.bestLabel}`], [`${card.streak}`, 'day streak'],
+  const facts = [[say(card.best), `best day, ${card.bestLabel}`], [`${card.streak}`, 'day streak'],
     share ? [`${share}%`, 'commits with Claude'] : [card.topDay.replace(/s$/, ''), 'top day']];
   const cw = (R - X) / 3;
   facts.forEach(([v, k], i) => {
@@ -269,8 +272,8 @@ export function drawBack(card, img, scale = 2) {
 
     // four stats, 2 x 2
     const stats = [
-      [`${(ai.c.h + ai.x.h).toLocaleString('en-US')} h`, 'with your agents'],
-      [(ai.c.s + ai.x.s).toLocaleString('en-US'), 'sessions'],
+      [`${say(ai.c.h + ai.x.h)} h`, 'with your agents'],
+      [say(ai.c.s + ai.x.s), 'sessions'],
       [big(ai.c.m + ai.x.m), 'replies'],
       share ? [`${share}%`, 'commits written with Claude'] : [prettyModel(ai.c.mod || ai.x.mod) || '-', 'favourite model'],
     ];
@@ -282,7 +285,7 @@ export function drawBack(card, img, scale = 2) {
   } else {
     text(gi, 'Your biggest month', P, 262, { size: 20, weight: 500, color: DIM });
     stamp(LONG[ti], P - 4, 370, { size: 104, weight: 600, track: -3 });
-    text(gi, `${top.toLocaleString('en-US')} contributions`, P, 410, { size: 19, weight: 400, color: DIM });
+    text(gi, `${say(top)} contributions`, P, 410, { size: 19, weight: 400, color: DIM });
     [[`${card.active}`, 'active days'], [`${card.streak}`, 'day streak'], [share ? `${share}%` : card.topDay, share ? 'commits written with Claude' : 'favourite day']].forEach(([v, k], i) => {
       const x = 660 + (i % 2) * 250, y = 290 + Math.floor(i / 2) * 92;
       text(gi, v, x, y, { size: 38, weight: 600, color: WHITE });
@@ -329,7 +332,7 @@ export function drawBack(card, img, scale = 2) {
   }
 
   const models = ai ? [ai.c.mod, ai.x.mod].filter(Boolean).map(prettyModel).join(' · ') : '';
-  text(gi, models || `${card.total.toLocaleString('en-US')} contributions`, P, H - 30, { size: 15, weight: 500, color: DIM });
+  text(gi, models || `${say(card.total)} contributions`, P, H - 30, { size: 15, weight: 500, color: DIM });
   text(gi, 'Card by github.com/xAryes', R, H - 30, { size: 15, weight: 500, color: DIM, align: 'right' });
   return { ink, foil };
 }

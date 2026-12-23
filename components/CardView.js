@@ -4,6 +4,7 @@ import Fit from './Fit';
 import { NAME } from './name';
 import WrappedSheet from './WrappedSheet';
 import { KINDS, hasAi, makeWrapped } from './wrapped';
+import { cutSong, readSong } from './music';
 import { encode } from './encode';
 import { makeStills } from './stills';
 import ConnectSheet, { ClaudeMark, CodexMark } from './ConnectSheet';
@@ -32,11 +33,12 @@ export default function CardView({ card: base, share = true, max = 900 }) {
   useEffect(() => { if (location.hostname === 'localhost') window.commitId = {
     stills: () => makeStills(card),
     card, kinds: () => KINDS.filter((k) => !k.ai || hasAi(card)).map((k) => k.id),
-    wrapped: async (kind, video, o) => {
+    wrapped: async (kind, video, o, music) => {
       const days = card.days.map((n, i) => (i > (o?.last ?? 999) ? 0 : o?.best && n === card.best ? o.best : n));
-      const w = await makeWrapped({ ...card, ...o, days, active: days.filter(Boolean).length }, kind), stills = w.stills.map((t) => { w.draw(t); return w.canvas.toDataURL('image/png'); });
-      let v = null; if (video) { const { blob, ext } = await encode(w); v = { ext, data: await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }) }; }
-      w.dispose(); return { stills, video: v };
+      const song = music && await readSong(Uint8Array.from(atob(music.data), (ch) => ch.charCodeAt(0)).buffer); if (song && music.start != null) song.start = music.start;
+      const w = await makeWrapped({ ...card, ...o, days, active: days.filter(Boolean).length }, kind, song?.beat), stills = w.stills.map((t) => { w.draw(t); return w.canvas.toDataURL('image/png'); });
+      let v = null; if (video) { const { blob, ext } = await encode(w, null, song && cutSong(song, song.start, w.duration)); v = { ext, data: await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }) }; }
+      w.dispose(); return { stills, video: v, song: song && { bpm: 60 / song.beat, start: song.start } };
     },
   }; }, [card]);
 

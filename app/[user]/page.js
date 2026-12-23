@@ -15,7 +15,7 @@ export async function generateMetadata({ params }) {
   if (!validLogin(user)) return {};
   const c = await getCard(user).catch(() => null);
   if (!c) return { title: NAME };
-  const title = `${c.name}'s ${c.year} on GitHub · ${c.total.toLocaleString('en-US')} contributions`;
+  const title = `${c.name}'s ${c.year} on GitHub · ${c.total.toLocaleString('en-US').replace(/,/g, '\u2004')} contributions`;
   const description = `Best day ${c.best}, a ${c.streak}-day streak. Get your card.`;
   return { title, description, openGraph: { title, description }, twitter: { card: 'summary_large_image', title, description } };
 }

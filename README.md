@@ -26,13 +26,15 @@ Open `http://localhost:3950/<your GitHub username>` and click **Make your Wrappe
 
 Four kinds, about 20 seconds each, made in your browser. Save the video, or save every scene as a picture for a carousel.
 
+**Add music** takes a song from your computer. It finds the tempo and the drop, and the scenes change on the beat. Move the start with − and +. The song stays on your computer; check that you may use it before you post. The previews below are silent.
+
 | Code | Whole year |
 |---|---|
 | <img src="media/wrapped-code.webp" width="400" alt="Blue: contributions week by week, commits and pull requests, streak, biggest day"> | <img src="media/wrapped-year.webp" width="400" alt="Lime: biggest month, best weekday, days you showed up"> |
 
 | Hours | Tokens |
 |---|---|
-| <img src="media/wrapped-hours.webp" width="400" alt="Violet: hours with your agents, sessions, time of day, days with them"> | <img src="media/wrapped-tokens.webp" width="400" alt="Orange: tokens day by day, tools used, Claude Code and Codex, models, and everything on one receipt"> |
+| <img src="media/wrapped-hours.webp" width="400" alt="Violet: hours with your agents, sessions, time of day, days with them"> | <img src="media/wrapped-tokens.webp" width="400" alt="Orange: every token you burned, sessions, tools used, Claude Code and Codex, models, and everything on one receipt"> |
 
 Code and Whole year only need your username. Hours and Tokens use your [AI year](#add-your-ai-year).
 
@@ -96,10 +98,11 @@ The other people on the cards are made up.
 | `components/cardShader.js` | Turns the mask into moving light on the site |
 | `components/wrapped.js` | The four Wrapped films. Start here to add your own kind |
 | `components/WrappedSheet.js`, `encode.js` | The window where you pick one, and the canvas turned into an mp4 |
+| `components/music.js` | Finds the tempo and the drop of your song |
 | `components/stills.js` | The pictures (`npm run stills -- <username>` saves them all) |
 | `components/readAi.js`, `bin/ai-year.mjs` | Read the Claude Code and Codex logs |
 
-`npm run wrapped -- <username>` saves every Wrapped as files, and `npm test` runs the tests.
+`npm run wrapped -- <username>` saves every Wrapped as files (`SONG=song.mp3` adds your music), and `npm test` runs the tests.
 
 </details>
 

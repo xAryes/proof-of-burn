@@ -26,7 +26,7 @@ test('names and numbers read well', () => {
   assert.equal(prettyModel('claude-opus-5-6'), 'Opus 5.6');
   assert.equal(prettyModel('claude-sonnet-4-20250514'), 'Sonnet 4');
   assert.equal(prettyModel('claude-haiku-4-5-20251001'), 'Haiku 4.5');
-  assert.equal(big(55e9), '55.0B'); assert.equal(big(999), '999');
+  assert.equal(big(55e9), '55B'); assert.equal(big(55.74e9), '55.7B'); assert.equal(big(163999), '164K'); assert.equal(big(999), '999');
 });
 test('the tokens of each day survive the round trip', () => {
   const day = Array.from({ length: 366 }, (_, i) => (i % 3 ? i * 1e6 : 0)), back = unpackDays(packDays(day), Math.max(...day));

@@ -56,7 +56,7 @@ export default async function Image({ params }) {
         </div>
         <svg width={px(44)} height={px(44)} viewBox="0 0 16 16" style={{ position: 'absolute', right: px(P), top: px(66) }}><path d={GH_PATH} fill={INK} /></svg>
         <div style={{ position: 'absolute', left: px(P - 6), top: px(200), fontSize: px(168), fontWeight: 600, letterSpacing: -px(6), lineHeight: 1,
-          backgroundImage: HOLO, backgroundClip: 'text', color: 'transparent' }}>{c.total.toLocaleString('en-US')}</div>
+          backgroundImage: HOLO, backgroundClip: 'text', color: 'transparent' }}>{c.total.toLocaleString('en-US').replace(/,/g, '\u2004')}</div>
         <div style={{ position: 'absolute', left: px(P), top: px(374), fontSize: px(26), fontWeight: 500, color: MUTE }}>{`contributions in ${c.year}`}</div>
         <div style={{ position: 'absolute', right: px(P), top: px(206), display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: px(20) }}>
           {[[String(c.best), `best day · ${c.bestLabel}`], [`${c.streak} days`, 'longest streak'], (c.coauth && c.coauth.all && c.coauth.claude ? [`${Math.round(100 * c.coauth.claude / c.coauth.all)}%`, 'commits with Claude'] : [c.topDay, 'favourite day'])].map(([v, l]) => (

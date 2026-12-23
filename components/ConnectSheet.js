@@ -63,7 +63,7 @@ export default function ConnectSheet({ year, login, ai, onAi, onClose }) {
                 </div>
                 {connected ? (
                   <div className="toolstats">
-                    <div><b>{data.h.toLocaleString('en-US')} h</b><span>hours</span></div>
+                    <div><b>{data.h.toLocaleString('en-US').replace(/,/g, '\u2004')} h</b><span>hours</span></div>
                     <div><b>{big(data.t)}</b><span>tokens</span></div>
                     <div><b>{prettyModel(data.mod) || '-'}</b><span>model</span></div>
                   </div>
