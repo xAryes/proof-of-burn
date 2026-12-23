@@ -115,7 +115,7 @@ The other people on the cards are made up.
 
 ## Credits
 
-Made by [xAryes](https://github.com/xAryes), [@chainhera](https://x.com/chainhera) on X.
+Made by [xAryes](https://github.com/xAryes), [@onraxyz](https://x.com/onraxyz) on X.
 
 **Licence:** use it, change it and share it, including at work. You may not sell it, or sell a service that is mostly this. It is the [MIT licence with the Commons Clause](LICENSE).
 
